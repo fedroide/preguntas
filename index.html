@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Trivia Reflexiva por Voz con IA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top left, #1e1b4b, #0f172a 60%, #020617);
+            color: #f8fafc;
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        @keyframes pulse-ring {
+            0% { transform: scale(0.85); opacity: 0.8; }
+            70% { transform: scale(1.6); opacity: 0; }
+            100% { transform: scale(1.6); opacity: 0; }
+        }
+
+        .mic-ring {
+            animation: pulse-ring 1.6s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+
+        .mic-ring-delay {
+            animation: pulse-ring 1.6s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+            animation-delay: 0.5s;
+        }
+
+        @keyframes sound-bar {
+            0%, 100% { height: 8px; }
+            50% { height: 28px; }
+        }
+
+        .bar-1 { animation: sound-bar 0.7s ease-in-out infinite; }
+        .bar-2 { animation: sound-bar 0.5s ease-in-out infinite 0.15s; }
+        .bar-3 { animation: sound-bar 0.8s ease-in-out infinite 0.3s; }
+        .bar-4 { animation: sound-bar 0.6s ease-in-out infinite 0.1s; }
+
+        .glass-card {
+            background: rgba(30, 41, 59, 0.65);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+<body class="flex flex-col justify-between p-4 sm:p-6">
+
+    <!-- Overlay inicial (respaldo si el navegador bloquea autoplay de audio) -->
+    <div id="start-overlay" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-950/95 backdrop-blur-md p-6 text-center transition-opacity duration-300">
+        <div class="w-24 h-24 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center mb-6 shadow-lg shadow-indigo-500/40 animate-bounce">
+            <svg class="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/>
+            </svg>
+        </div>
+        <h1 class="text-3xl sm:text-4xl font-black tracking-tight mb-3 bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400">
+            Trivia Consciente IA
+        </h1>
+        <p class="text-slate-300 max-w-md mb-6 text-base sm:text-lg leading-relaxed">
+            Una experiencia totalmente por voz: historias que inspiran cambios reales, preguntas únicas con IA y tu récord personal.
+        </p>
+
+        <button id="btn-unlock-start" class="w-full max-w-xs py-4 px-8 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 active:scale-95 text-white font-bold text-lg shadow-xl shadow-indigo-600/30 transition-all flex items-center justify-center gap-3">
+            <span>Activar Voz y Jugar</span>
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </button>
+        <p class="text-xs text-slate-400 mt-5">
+            🎙️ Habla de forma natural: el juego te preguntará tu nombre y tus respuestas.
+        </p>
+    </div>
+
+    <!-- Barra Superior -->
+    <header class="w-full max-w-xl mx-auto flex flex-wrap items-center justify-between gap-2 pt-1 pb-3">
+        <div class="flex items-center gap-2">
+            <span class="inline-block w-3 h-3 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span class="font-bold text-sm sm:text-base tracking-wide text-slate-200">TRIVIA IA VOZ</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <div class="flex items-center bg-slate-800/80 border border-slate-700/70 rounded-xl px-2.5 py-1">
+                <span class="text-indigo-400 text-xs mr-1.5">👤</span>
+                <input type="text" id="header-player-name" maxlength="30" title="Nombre del jugador" placeholder="Sin registrar" class="w-24 sm:w-32 bg-transparent text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none">
+            </div>
+
+            <div class="flex items-center gap-2 bg-slate-800/80 px-3 py-1.5 rounded-xl border border-slate-700/60 text-xs sm:text-sm font-semibold">
+                <span class="text-emerald-400 flex items-center gap-1">✓ <span id="score-correct">0</span></span>
+                <span class="text-slate-600">|</span>
+                <span class="text-rose-400 flex items-center gap-1">✕ <span id="score-wrong">0</span></span>
+            </div>
+
+            <button id="btn-share" title="Compartir por WhatsApp" class="p-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 border border-emerald-500/30 transition active:scale-95">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Contenedor Principal -->
+    <main class="w-full max-w-xl mx-auto flex-1 flex flex-col justify-center my-2">
+
+        <!-- VISTA DE JUEGO -->
+        <div id="game-view" class="flex flex-col gap-4">
+            <div class="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-indigo-300 px-1">
+                <span id="category-badge" class="bg-indigo-500/20 border border-indigo-500/30 px-3 py-1 rounded-full">Conectando IA...</span>
+                <span id="question-counter" class="text-slate-400">Preparando...</span>
+            </div>
+
+            <div class="glass-card rounded-3xl p-5 sm:p-7 shadow-2xl relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-1 bg-slate-800">
+                    <div id="progress-bar" class="h-full bg-gradient-to-r from-indigo-500 to-purple-500 transition-all duration-500" style="width: 10%"></div>
+                </div>
+
+                <!-- Caja de Anécdota / Reflexión -->
+                <div id="anecdote-box" class="hidden mb-4 p-4 rounded-2xl bg-gradient-to-br from-indigo-950/80 to-purple-950/60 border border-indigo-400/30 text-indigo-100 text-xs sm:text-sm leading-relaxed shadow-inner">
+                    <div class="flex items-center gap-1.5 font-bold text-pink-300 uppercase tracking-wider text-[11px] mb-1.5">
+                        <span>✨ Una historia para sentir y transformar</span>
+                    </div>
+                    <p id="anecdote-text" class="italic"></p>
+                </div>
+
+                <!-- Pregunta o solicitud de nombre -->
+                <h2 id="question-text" class="text-lg sm:text-2xl font-bold leading-snug text-white min-h-[4rem] flex items-center">
+                    Iniciando experiencia por voz...
+                </h2>
+
+                <!-- Feedback de respuesta -->
+                <div id="feedback-box" class="hidden mt-4 p-4 rounded-2xl text-sm sm:text-base font-medium border transition-all"></div>
+            </div>
+
+            <!-- Indicador de Estado de Voz -->
+            <div class="flex flex-col items-center justify-center py-2">
+                <div class="relative flex items-center justify-center w-20 h-20">
+                    <div id="mic-waves" class="hidden absolute inset-0">
+                        <div class="mic-ring absolute inset-0 rounded-full bg-rose-500/40"></div>
+                        <div class="mic-ring-delay absolute inset-0 rounded-full bg-rose-500/30"></div>
+                    </div>
+
+                    <button id="btn-mic-action" class="relative z-10 w-[72px] h-[72px] rounded-full bg-slate-800 border-2 border-slate-600 flex items-center justify-center shadow-lg transition-all duration-300">
+                        <div id="icon-speaking" class="hidden flex items-center gap-1 h-7">
+                            <span class="bar-1 w-1.5 bg-indigo-400 rounded-full"></span>
+                            <span class="bar-2 w-1.5 bg-purple-400 rounded-full"></span>
+                            <span class="bar-3 w-1.5 bg-pink-400 rounded-full"></span>
+                            <span class="bar-4 w-1.5 bg-indigo-400 rounded-full"></span>
+                        </div>
+
+                        <svg id="icon-mic" class="w-8 h-8 text-slate-300 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <p id="status-text" class="mt-2.5 text-sm font-semibold tracking-wide text-indigo-300 text-center">
+                    Iniciando...
+                </p>
+                <p id="transcript-preview" class="mt-1 text-xs sm:text-sm text-slate-400 italic min-h-[1.25rem] text-center max-w-sm truncate"></p>
+            </div>
+
+            <!-- Entrada de texto de respaldo -->
+            <div id="manual-input-container" class="hidden flex gap-2">
+                <input type="text" id="manual-answer-input" placeholder="Escribe aquí tu nombre o respuesta..." class="flex-1 bg-slate-800/90 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500 text-sm">
+                <button id="btn-manual-submit" class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-4 py-3 rounded-xl text-sm transition active:scale-95">
+                    Enviar
+                </button>
+            </div>
+        </div>
+
+        <!-- VISTA DE RESULTADOS -->
+        <div id="results-view" class="hidden glass-card rounded-3xl p-6 sm:p-8 shadow-2xl text-center">
+            <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-amber-500/20 text-amber-300 mb-3">
+                <svg class="w-9 h-9" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/></svg>
+            </div>
+
+            <h2 class="text-2xl sm:text-3xl font-black text-white mb-1">¡Ronda Completada!</h2>
+            <p id="results-player-label" class="text-xs uppercase tracking-wider font-bold text-indigo-300 mb-2">Jugador: Invitado</p>
+            <p id="final-summary-speech" class="text-amber-200/95 font-medium text-sm sm:text-base mb-5 leading-relaxed bg-amber-500/10 border border-amber-400/20 rounded-2xl p-3">
+                Calculando tu récord...
+            </p>
+
+            <div class="grid grid-cols-2 gap-4 mb-5">
+                <div class="bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-4">
+                    <div id="final-correct" class="text-3xl sm:text-4xl font-black text-emerald-400">0</div>
+                    <div class="text-xs uppercase tracking-wider font-semibold text-emerald-300/80 mt-1">Bien</div>
+                </div>
+                <div class="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-4">
+                    <div id="final-wrong" class="text-3xl sm:text-4xl font-black text-rose-400">0</div>
+                    <div class="text-xs uppercase tracking-wider font-semibold text-rose-300/80 mt-1">Mal</div>
+                </div>
+            </div>
+
+            <div id="results-breakdown" class="text-left max-h-36 overflow-y-auto space-y-2 mb-5 pr-1 text-xs sm:text-sm"></div>
+
+            <!-- Tabla de récords guardados -->
+            <div class="text-left bg-slate-900/70 border border-slate-700/60 rounded-2xl p-3.5 mb-5">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-amber-300">🏆 Historial y Récords</span>
+                    <button id="btn-clear-records" class="text-[11px] text-slate-400 hover:text-rose-400 transition">Borrar</button>
+                </div>
+                <div id="records-list" class="max-h-32 overflow-y-auto space-y-1.5 text-xs"></div>
+            </div>
+
+            <div class="bg-slate-800/80 rounded-2xl p-4 border border-slate-700/60">
+                <p class="text-sm text-indigo-300 font-semibold">
+                    Siguiente desafío con IA en <span id="restart-countdown" class="text-white font-black text-lg">5</span> segundos...
+                </p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Controles Inferiores -->
+    <footer class="w-full max-w-xl mx-auto pt-2 pb-1">
+        <div class="grid grid-cols-4 gap-2 text-xs font-medium">
+            <button id="btn-repeat" class="flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-xl bg-slate-800/70 hover:bg-slate-800 text-slate-300 border border-slate-700/50 transition active:scale-95">
+                <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                <span>Repetir</span>
+            </button>
+
+            <button id="btn-skip" class="flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-xl bg-slate-800/70 hover:bg-slate-800 text-slate-300 border border-slate-700/50 transition active:scale-95">
+                <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"/></svg>
+                <span>Saltar</span>
+            </button>
+
+            <button id="btn-toggle-keyboard" class="flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-xl bg-slate-800/70 hover:bg-slate-800 text-slate-300 border border-slate-700/50 transition active:scale-95">
+                <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+                <span>Escribir</span>
+            </button>
+
+            <button id="btn-pause" class="flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-xl bg-slate-800/70 hover:bg-slate-800 text-slate-300 border border-slate-700/50 transition active:scale-95">
+                <svg id="icon-pause" class="w-4 h-4 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <span id="text-pause">Pausar</span>
+            </button>
+        </div>
+
+        <div id="toast-msg" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-xs px-4 py-2 rounded-full shadow-lg border border-slate-600 z-50"></div>
+    </footer>
+
+    <script>
+        const STORAGE_RECORDS_KEY = "trivia_consciente_records_v2";
+        const STORAGE_NAME_KEY = "trivia_consciente_player_name_v2";
+        const QUESTIONS_PER_ROUND = 5;
+
+        const RANDOM_THEMES = [
+            "Ecología profunda y regeneración de la Tierra",
+            "Astronomía, estrellas y nuestra huella en el cosmos",
+            "Neurociencia del amor, la gratitud y la calma",
+            "Empatía, escucha activa y vínculos humanos",
+            "Minimalismo, consumo responsable y libertad",
+            "Física cuántica y maravillas de la naturaleza",
+            "Sabiduría ancestral y civilizaciones",
+            "Océanos, agua dulce y biodiversidad secreta",
+            "Arte, música y emociones humanas",
+            "Energías limpias e innovación con propósito",
+            "Botánica, árboles y comunicación en los bosques",
+            "Psicología positiva y hábitos transformadores",
+            "Gastronomía sostenible y respeto por el alimento",
+            "Biomímesis: inventos inspirados en animales",
+            "Literatura universal y palabras que sanan",
+            "Geografía asombrosa y fenómenos naturales",
+            "Curiosidades del cuerpo humano y la longevidad",
+            "Cooperación en el reino animal",
+            "Economía circular y cero desperdicio",
+            "Filosofía cotidiana y sentido de vida"
+        ];
+
+        const FALLBACK_QUESTIONS = [
+            {
+                category: "Ecología y Amor",
+                anecdote: "¿Sabías que las nutrias marinas se toman de las manos mientras duermen para que la corriente no las separe? En un mundo acelerado, sostenernos unos a otros y cuidar el océano que nos abriga es nuestra mejor forma de amar.",
+                q: "¿Cómo se les llama a los fragmentos diminutos de plástico que amenazan la vida marina?",
+                displayAnswer: "Microplásticos",
+                keywords: ["microplasticos", "micro plastico", "plastico"]
+            },
+            {
+                category: "Astronomía",
+                anecdote: "Cada átomo de hierro en tu sangre y de calcio en tus huesos se forjó en el corazón de una estrella antigua. Literalmente somos polvo de estrellas con la capacidad de cuidar este planeta.",
+                q: "¿Cuál es la galaxia espiral donde habita nuestro sistema solar?",
+                displayAnswer: "La Vía Láctea",
+                keywords: ["via lactea", "lactea"]
+            },
+            {
+                category: "Vínculos Humanos",
+                anecdote: "Un abrazo sincero de apenas veinte segundos libera química de confianza en el cerebro y baja el estrés al instante. Regalar presencia real a quienes amamos cambia el mundo empezando por casa.",
+                q: "¿Qué hormona humana es conocida como la hormona del apego y la confianza?",
+                displayAnswer: "La oxitocina",
+                keywords: ["oxitocina"]
+            },
+            {
+                category: "Naturaleza",
+                anecdote: "Bajo tierra, los árboles de un bosque comparten nutrientes con los árboles más débiles a través de redes de hongos. La naturaleza nos enseña que prosperamos más cuando cooperamos que cuando competimos.",
+                q: "¿Qué gas absorben los árboles durante la fotosíntesis para limpiar el aire?",
+                displayAnswer: "Dióxido de carbono",
+                keywords: ["dioxido de carbono", "co2", "carbono"]
+            },
+            {
+                category: "Ciencia y Vida",
+                anecdote: "La energía nunca desaparece, solo cambia de forma. Del mismo modo, cada palabra amable, cada botella reciclada y cada gesto de paciencia sigue viajando mucho después de que lo hacemos.",
+                q: "¿Qué científico formuló la teoría de la relatividad?",
+                displayAnswer: "Albert Einstein",
+                keywords: ["einstein"]
+            },
+            {
+                category: "Geografía Viva",
+                anecdote: "Un solo árbol adulto puede liberar suficiente oxígeno al día para que respiren varias personas, además de regalar sombra y frescura gratuita. Proteger las selvas es proteger nuestro propio aliento.",
+                q: "¿Cuál es la selva tropical más extensa del planeta?",
+                displayAnswer: "El Amazonas",
+                keywords: ["amazonas", "amazonia"]
+            }
+        ];
+
+        let state = {
+            started: false,
+            askingName: false,
+            paused: false,
+            isSpeaking: false,
+            isListening: false,
+            noSpeechRetries: 0,
+            currentRoundQuestions: [],
+            askedHistory: [],
+            currentIndex: 0,
+            correctCount: 0,
+            wrongCount: 0,
+            history: [],
+            spanishVoice: null,
+            recognition: null,
+            listenTimeout: null,
+            nextStepTimeout: null,
+            restartTimer: null,
+            roundNumber: 1,
+            playerName: ""
+        };
+
+        const els = {
+            overlay: document.getElementById('start-overlay'),
+            headerName: document.getElementById('header-player-name'),
+            btnUnlock: document.getElementById('btn-unlock-start'),
+            gameView: document.getElementById('game-view'),
+            resultsView: document.getElementById('results-view'),
+            resultsPlayerLabel: document.getElementById('results-player-label'),
+            recordsList: document.getElementById('records-list'),
+            btnClearRecords: document.getElementById('btn-clear-records'),
+            categoryBadge: document.getElementById('category-badge'),
+            questionCounter: document.getElementById('question-counter'),
+            progressBar: document.getElementById('progress-bar'),
+            anecdoteBox: document.getElementById('anecdote-box'),
+            anecdoteText: document.getElementById('anecdote-text'),
+            questionText: document.getElementById('question-text'),
+            feedbackBox: document.getElementById('feedback-box'),
+            micWaves: document.getElementById('mic-waves'),
+            btnMicAction: document.getElementById('btn-mic-action'),
+            iconSpeaking: document.getElementById('icon-speaking'),
+            iconMic: document.getElementById('icon-mic'),
+            statusText: document.getElementById('status-text'),
+            transcriptPreview: document.getElementById('transcript-preview'),
+            scoreCorrect: document.getElementById('score-correct'),
+            scoreWrong: document.getElementById('score-wrong'),
+            manualContainer: document.getElementById('manual-input-container'),
+            manualInput: document.getElementById('manual-answer-input'),
+            btnManualSubmit: document.getElementById('btn-manual-submit'),
+            finalCorrect: document.getElementById('final-correct'),
+            finalWrong: document.getElementById('final-wrong'),
+            finalSummarySpeech: document.getElementById('final-summary-speech'),
+            resultsBreakdown: document.getElementById('results-breakdown'),
+            restartCountdown: document.getElementById('restart-countdown'),
+            btnRepeat: document.getElementById('btn-repeat'),
+            btnSkip: document.getElementById('btn-skip'),
+            btnToggleKeyboard: document.getElementById('btn-toggle-keyboard'),
+            btnPause: document.getElementById('btn-pause'),
+            textPause: document.getElementById('text-pause'),
+            btnShare: document.getElementById('btn-share'),
+            toast: document.getElementById('toast-msg')
+        };
+
+        function showToast(msg) {
+            els.toast.textContent = msg;
+            els.toast.classList.remove('hidden');
+            clearTimeout(els.toast._timer);
+            els.toast._timer = setTimeout(() => {
+                els.toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        function extractSpokenName(raw) {
+            let clean = (raw || "")
+                .trim()
+                .replace(/^(hola|buenos dias|buenas tardes|buenas noches|pues|eh|mm+|este)[,\s]+/i, "")
+                .replace(/^(mi nombre es|me llamo|soy|yo soy|dime|puedes decirme)\s+/i, "")
+                .replace(/[.,!?¡¿"]/g, "")
+                .trim();
+
+            if (!clean) return "";
+            return clean
+                .split(/\s+/)
+                .slice(0, 3)
+                .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+                .join(" ");
+        }
+
+        function savePlayerName(newName) {
+            const clean = extractSpokenName(newName);
+            if (!clean) return false;
+            state.playerName = clean;
+            els.headerName.value = clean;
+            try { localStorage.setItem(STORAGE_NAME_KEY, clean); } catch (e) {}
+            return true;
+        }
+
+        function loadSavedName() {
+            try {
+                const saved = localStorage.getItem(STORAGE_NAME_KEY);
+                if (saved && saved.trim()) {
+                    state.playerName = saved.trim();
+                    els.headerName.value = state.playerName;
+                    return true;
+                }
+            } catch (e) {}
+            state.playerName = "";
+            els.headerName.value = "";
+            return false;
+        }
+
+        function getRecords() {
+            try {
+                const raw = localStorage.getItem(STORAGE_RECORDS_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveRoundRecord(playerName, correct, wrong, total) {
+            const records = getRecords();
+            const safeName = playerName || "Invitado";
+            const userPrevious = records.filter(r => r.name.toLowerCase() === safeName.toLowerCase());
+            const prevBest = userPrevious.length ? Math.max(...userPrevious.map(r => r.correct)) : null;
+
+            const accuracy = total > 0 ? Math.round((correct / total) * 100) : 0;
+            const entry = {
+                id: Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+                name: safeName,
+                correct,
+                wrong,
+                total,
+                accuracy,
+                date: new Date().toLocaleDateString('es-MX', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+            };
+            records.unshift(entry);
+            const trimmed = records.slice(0, 30);
+            try {
+                localStorage.setItem(STORAGE_RECORDS_KEY, JSON.stringify(trimmed));
+            } catch (e) {}
+            renderRecords();
+
+            return {
+                entry,
+                gamesPlayed: userPrevious.length + 1,
+                prevBest,
+                allTimeBest: Math.max(correct, prevBest ?? 0)
+            };
+        }
+
+        function renderRecords() {
+            const records = getRecords();
+            if (!records.length) {
+                els.recordsList.innerHTML = `<p class="text-slate-400 italic">Aún no hay récords guardados.</p>`;
+                return;
+            }
+            els.recordsList.innerHTML = records.slice(0, 8).map((r, i) => `
+                <div class="flex items-center justify-between bg-slate-800/70 px-2.5 py-1.5 rounded-lg border border-slate-700/50">
+                    <div class="truncate pr-2">
+                        <span class="text-amber-400 font-bold mr-1">#${i + 1}</span>
+                        <span class="font-semibold text-slate-100">${escapeHtml(r.name)}</span>
+                        <span class="text-slate-400 text-[11px] ml-1.5">${escapeHtml(r.date)}</span>
+                    </div>
+                    <div class="shrink-0 font-bold">
+                        <span class="text-emerald-400">${r.correct}✓</span>
+                        <span class="text-rose-400 ml-1">${r.wrong}✕</span>
+                        <span class="text-indigo-300 ml-1.5">(${r.accuracy}%)</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        async function fetchAIQuestions(count) {
+            const avoidList = state.askedHistory.slice(-25).join(" | ");
+            const shuffledThemes = shuffleArray(RANDOM_THEMES).slice(0, count);
+            const randomSeed = Math.floor(Math.random() * 9000000) + 1000000;
+            const angles = shuffleArray(["divertida y curiosa", "profunda y conmovedora", "asombrosa y optimista", "cercana y cotidiana", "poética e inspiradora"]);
+
+            const prompt = `Eres un anfitrión carismático, cálido y apasionado por la vida. Genera exactamente ${count} preguntas de cultura general en español (Semilla única: ${randomSeed} - ${new Date().toISOString()}).
+Cada pregunta debe pertenecer a un tema distinto de esta lista aleatoria: ${shuffledThemes.join(", ")}.
+REGLA CLAVE PARA LA ANÉCDOTA: Antes de cada pregunta, escribe una anécdota breve (2 oraciones máximo) con un tono ${angles.join(", ")} que enamore al oyente, cree un vínculo humano cálido y despierte conciencia sobre los pequeños cambios que podemos hacer en nuestra vida diaria para construir un mundo mejor.
+Las respuestas deben ser cortas (1 a 3 palabras) fáciles de pronunciar en voz alta.
+${avoidList ? `PROHIBIDO repetir estas preguntas ya hechas: ${avoidList}` : ''}
+
+Responde ÚNICAMENTE con un arreglo JSON válido sin markdown:
+[
+  {
+    "category": "Tema",
+    "anecdote": "Anécdota cercana, cautivadora y consciente...",
+    "q": "¿Pregunta clara y directa?",
+    "displayAnswer": "Respuesta corta",
+    "keywords": ["palabra1", "palabra2"]
+  }
+]`;
+
+            try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 9500);
+
+                const response = await fetch('https://text.pollinations.ai/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    signal: controller.signal,
+                    body: JSON.stringify({
+                        messages: [
+                            { role: 'system', content: 'Eres un generador creativo de trivias por voz que inspira amor por la vida y conciencia ecológica y humana. Devuelves solo JSON puro.' },
+                            { role: 'user', content: prompt }
+                        ],
+                        model: 'openai',
+                        temperature: 1.0,
+                        seed: randomSeed
+                    })
+                });
+                clearTimeout(timeoutId);
+
+                if (!response.ok) throw new Error('Error en red de IA');
+                const rawText = await response.text();
+
+                const jsonMatch = rawText.match(/\[[\s\S]*\]/);
+                if (!jsonMatch) throw new Error('Formato JSON no encontrado');
+
+                const parsed = JSON.parse(jsonMatch[0]);
+                if (!Array.isArray(parsed) || parsed.length === 0) throw new Error('Arreglo vacío');
+
+                const validItems = parsed.filter(item =>
+                    item && typeof item.q === 'string' &&
+                    typeof item.anecdote === 'string' &&
+                    typeof item.displayAnswer === 'string' &&
+                    Array.isArray(item.keywords) && item.keywords.length > 0
+                );
+                if (validItems.length === 0) throw new Error('Elementos inválidos');
+
+                return shuffleArray(validItems).slice(0, count);
+            } catch (error) {
+                console.warn("Usando banco de respaldo:", error);
+                showToast("Modo sin conexión: usando preguntas integradas.");
+                const unseenFallback = FALLBACK_QUESTIONS.filter(item => !state.askedHistory.includes(item.q));
+                const pool = unseenFallback.length >= count ? unseenFallback : FALLBACK_QUESTIONS;
+                return shuffleArray(pool).slice(0, count);
+            }
+        }
+
+        function loadVoices() {
+            if (!('speechSynthesis' in window)) return;
+            const voices = window.speechSynthesis.getVoices();
+            state.spanishVoice =
+                voices.find(v => v.lang === 'es-MX') ||
+                voices.find(v => v.lang === 'es-US') ||
+                voices.find(v => v.lang === 'es-ES') ||
+                voices.find(v => v.lang && v.lang.toLowerCase().startsWith('es')) ||
+                null;
+        }
+
+        if ('speechSynthesis' in window) {
+            loadVoices();
+            window.speechSynthesis.onvoiceschanged = loadVoices;
+        }
+
+        function clearAllTimers() {
+            clearTimeout(state.listenTimeout);
+            clearTimeout(state.nextStepTimeout);
+            clearInterval(state.restartTimer);
+        }
+
+        function speak(text, onEndCallback) {
+            if (state.paused) return;
+            stopListening();
+            clearTimeout(state.nextStepTimeout);
+
+            if (!('speechSynthesis' in window)) {
+                updateVoiceUI('idle', 'Audio no soportado, escribe abajo');
+                if (onEndCallback) {
+                    state.nextStepTimeout = setTimeout(() => {
+                        if (!state.paused) onEndCallback();
+                    }, 2200);
+                }
+                return;
+            }
+
+            try {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                if (state.spanishVoice) utterance.voice = state.spanishVoice;
+                utterance.lang = state.spanishVoice ? state.spanishVoice.lang : 'es-MX';
+                utterance.rate = 1.02;
+                utterance.pitch = 1.04;
+
+                state.isSpeaking = true;
+                updateVoiceUI('speaking', state.askingName ? 'Escucha la bienvenida...' : 'Escucha con atención...');
+
+                let finished = false;
+                const finishOnce = () => {
+                    if (finished) return;
+                    finished = true;
+                    clearTimeout(safetyTimer);
+                    state.isSpeaking = false;
+                    if (onEndCallback && !state.paused) onEndCallback();
+                };
+
+                const safetyTimer = setTimeout(finishOnce, Math.max(5500, text.length * 115));
+
+                utterance.onend = finishOnce;
+                utterance.onerror = (e) => {
+                    clearTimeout(safetyTimer);
+                    finished = true;
+                    state.isSpeaking = false;
+                    if (e && e.error === 'not-allowed') {
+                        state.started = false;
+                        els.overlay.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
+                        return;
+                    }
+                    if (onEndCallback && !state.paused) onEndCallback();
+                };
+
+                window.speechSynthesis.speak(utterance);
+            } catch (err) {
+                state.isSpeaking = false;
+                if (onEndCallback && !state.paused) onEndCallback();
+            }
+        }
+
+        function initSpeechRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                showToast("Tu navegador no soporta voz; usa el botón Escribir.");
+                els.manualContainer.classList.remove('hidden');
+                return null;
+            }
+
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'es-MX';
+            recognition.continuous = false;
+            recognition.interimResults = true;
+            recognition.maxAlternatives = 3;
+
+            recognition.onstart = () => {
+                state.isListening = true;
+                els.transcriptPreview.textContent = state.askingName ? "Di tu nombre..." : "Di tu respuesta...";
+                updateVoiceUI('listening', state.askingName ? 'Escuchando tu nombre...' : 'Escuchando tu respuesta...');
+            };
+
+            recognition.onresult = (event) => {
+                state.noSpeechRetries = 0;
+                let interimTranscript = '';
+                let finalTranscript = '';
+
+                for (let i = event.resultIndex; i < event.results.length; ++i) {
+                    if (event.results[i].isFinal) {
+                        finalTranscript += event.results[i][0].transcript;
+                    } else {
+                        interimTranscript += event.results[i][0].transcript;
+                    }
+                }
+
+                if (interimTranscript) {
+                    els.transcriptPreview.textContent = `"${interimTranscript}"`;
+                }
+
+                if (finalTranscript) {
+                    els.transcriptPreview.textContent = `"${finalTranscript}"`;
+                    stopListening();
+                    if (state.askingName) {
+                        handleNameResponse(finalTranscript);
+                    } else {
+                        evaluateAnswer(finalTranscript);
+                    }
+                }
+            };
+
+            recognition.onerror = (event) => {
+                state.isListening = false;
+                if (state.paused || (!state.askingName && !els.feedbackBox.classList.contains('hidden'))) return;
+
+                if (event.error === 'no-speech') {
+                    if (state.noSpeechRetries < 2) {
+                        state.noSpeechRetries++;
+                        updateVoiceUI('idle', 'No te escuché, intenta hablar de nuevo...');
+                        scheduleAutoListenRetry();
+                    } else {
+                        updateVoiceUI('idle', 'Toca el micrófono o usa Escribir');
+                        els.manualContainer.classList.remove('hidden');
+                    }
+                } else if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+                    updateVoiceUI('idle', 'Micrófono bloqueado. Escribe tu respuesta.');
+                    els.manualContainer.classList.remove('hidden');
+                } else {
+                    updateVoiceUI('idle', 'Toca el micrófono para hablar');
+                }
+            };
+
+            recognition.onend = () => {
+                state.isListening = false;
+                if (
+                    !state.isSpeaking &&
+                    !state.paused &&
+                    (state.askingName || els.feedbackBox.classList.contains('hidden')) &&
+                    !els.gameView.classList.contains('hidden') &&
+                    state.noSpeechRetries >= 2
+                ) {
+                    updateVoiceUI('idle', 'Toca el micrófono para hablar');
+                }
+            };
+
+            return recognition;
+        }
+
+        function startListening() {
+            if (state.paused || state.isSpeaking || els.gameView.classList.contains('hidden')) return;
+            clearTimeout(state.listenTimeout);
+
+            if (!state.recognition) {
+                state.recognition = initSpeechRecognition();
+            }
+            if (!state.recognition) return;
+
+            try {
+                state.recognition.start();
+            } catch (e) {}
+        }
+
+        function stopListening() {
+            clearTimeout(state.listenTimeout);
+            if (state.recognition && state.isListening) {
+                try {
+                    state.recognition.stop();
+                } catch (e) {}
+            }
+            state.isListening = false;
+        }
+
+        function scheduleAutoListenRetry() {
+            clearTimeout(state.listenTimeout);
+            state.listenTimeout = setTimeout(() => {
+                if (!state.paused && !state.isSpeaking && (state.askingName || els.feedbackBox.classList.contains('hidden')) && !els.gameView.classList.contains('hidden')) {
+                    startListening();
+                }
+            }, 1000);
+        }
+
+        function updateVoiceUI(mode, statusMessage) {
+            els.statusText.textContent = statusMessage;
+            els.micWaves.classList.add('hidden');
+            els.iconSpeaking.classList.add('hidden');
+            els.iconMic.classList.remove('hidden', 'text-rose-400', 'text-slate-300');
+            els.btnMicAction.classList.remove('border-rose-500', 'bg-rose-500/20', 'border-indigo-500', 'bg-indigo-500/20', 'border-slate-600', 'bg-slate-800');
+
+            if (mode === 'speaking') {
+                els.iconMic.classList.add('hidden');
+                els.iconSpeaking.classList.remove('hidden');
+                els.btnMicAction.classList.add('border-indigo-500', 'bg-indigo-500/20');
+                els.statusText.className = "mt-2.5 text-sm font-semibold tracking-wide text-indigo-300 text-center";
+            } else if (mode === 'listening') {
+                els.micWaves.classList.remove('hidden');
+                els.iconMic.classList.add('text-rose-400');
+                els.btnMicAction.classList.add('border-rose-500', 'bg-rose-500/20');
+                els.statusText.className = "mt-2.5 text-sm font-bold tracking-wide text-rose-400 text-center animate-pulse";
+            } else {
+                els.iconMic.classList.add('text-slate-300');
+                els.btnMicAction.classList.add('border-slate-600', 'bg-slate-800');
+                els.statusText.className = "mt-2.5 text-sm font-medium tracking-wide text-slate-400 text-center";
+            }
+        }
+
+        function askPlayerNameByVoice() {
+            state.askingName = true;
+            state.noSpeechRetries = 0;
+            els.resultsView.classList.add('hidden');
+            els.gameView.classList.remove('hidden');
+            els.anecdoteBox.classList.add('hidden');
+            els.feedbackBox.classList.add('hidden');
+            els.categoryBadge.textContent = "Registro por Voz";
+            els.questionCounter.textContent = "Primera vez";
+            els.progressBar.style.width = "10%";
+            els.questionText.textContent = "¡Hola! Antes de empezar, dime tu nombre en voz alta para guardar tu récord.";
+            els.transcriptPreview.textContent = "";
+
+            const welcomePrompt = "¡Hola! Qué alegría tenerte aquí. Antes de comenzar esta aventura, dime tu nombre en voz alta para guardar tus récords.";
+            speak(welcomePrompt, () => {
+                startListening();
+            });
+        }
+
+        function handleNameResponse(rawSpoken) {
+            const saved = savePlayerName(rawSpoken);
+            if (!saved) {
+                speak("No alcancé a entender tu nombre. ¿Me lo puedes repetir, por favor?", () => {
+                    startListening();
+                });
+                return;
+            }
+
+            state.askingName = false;
+            els.feedbackBox.classList.remove('hidden', 'bg-rose-500/20', 'border-rose-500/40', 'text-rose-200');
+            els.feedbackBox.classList.add('bg-emerald-500/20', 'border-emerald-500/40', 'text-emerald-200');
+            els.feedbackBox.innerHTML = `¡Mucho gusto, <strong>${escapeHtml(state.playerName)}</strong>! Tu nombre ya quedó registrado.`;
+
+            speak(`¡Encantado de conocerte, ${state.playerName}! Ya guardé tu nombre. Prepárate, que comenzamos.`, () => {
+                startNewRound(false, true);
+            });
+        }
+
+        function normalizeText(str) {
+            return String(str || "")
+                .toLowerCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?¿¡!"]/g, " ")
+                .replace(/\b(el|la|los|las|un|una|unos|unas|es|son|fue|eran|creo que|creo|pues|mm+|eh+|este|esta)\b/g, " ")
+                .replace(/\s+/g, " ")
+                .trim();
+        }
+
+        function evaluateAnswer(rawUserAnswer) {
+            const currentQ = state.currentRoundQuestions[state.currentIndex];
+            if (!currentQ) return;
+
+            const cleanUser = normalizeText(rawUserAnswer);
+            const cleanDisplay = normalizeText(currentQ.displayAnswer);
+
+            const isCorrect =
+                (cleanDisplay.length > 2 && cleanUser.includes(cleanDisplay)) ||
+                currentQ.keywords.some(kw => {
+                    const cleanKw = normalizeText(kw);
+                    if (!cleanKw) return false;
+                    return cleanUser.includes(cleanKw) || (cleanUser.length >= 3 && cleanKw.includes(cleanUser));
+                });
+
+            state.history.push({
+                question: currentQ.q,
+                userAnswer: rawUserAnswer,
+                correctAnswer: currentQ.displayAnswer,
+                isCorrect: isCorrect
+            });
+
+            let speechFeedback = "";
+            els.feedbackBox.classList.remove('hidden', 'bg-emerald-500/20', 'border-emerald-500/40', 'text-emerald-200', 'bg-rose-500/20', 'border-rose-500/40', 'text-rose-200');
+
+            if (isCorrect) {
+                state.correctCount++;
+                els.scoreCorrect.textContent = state.correctCount;
+                els.feedbackBox.classList.add('bg-emerald-500/20', 'border-emerald-500/40', 'text-emerald-200');
+                els.feedbackBox.innerHTML = `<strong>¡Excelente, ${escapeHtml(state.playerName)}!</strong> ${escapeHtml(currentQ.displayAnswer)}.`;
+                speechFeedback = `¡Excelente, ${state.playerName}! Correcto.`;
+            } else {
+                state.wrongCount++;
+                els.scoreWrong.textContent = state.wrongCount;
+                els.feedbackBox.classList.add('bg-rose-500/20', 'border-rose-500/40', 'text-rose-200');
+                els.feedbackBox.innerHTML = `<strong>Casi.</strong> Dijiste: <em>"${escapeHtml(rawUserAnswer)}"</em>.<br>La respuesta correcta era: <strong>${escapeHtml(currentQ.displayAnswer)}</strong>.`;
+                speechFeedback = `Casi. La respuesta correcta era ${currentQ.displayAnswer}.`;
+            }
+
+            updateVoiceUI('evaluating', 'Evaluando...');
+
+            speak(speechFeedback, () => {
+                state.nextStepTimeout = setTimeout(() => {
+                    if (!state.paused) nextQuestion();
+                }, 550);
+            });
+        }
+
+        async function startNewRound(isAutoRestart = false, skipWelcomeName = false) {
+            clearAllTimers();
+            stopListening();
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+
+            state.askingName = false;
+            els.resultsView.classList.add('hidden');
+            els.gameView.classList.remove('hidden');
+            els.anecdoteBox.classList.add('hidden');
+            els.feedbackBox.classList.add('hidden');
+            els.categoryBadge.textContent = "IA Creando...";
+            els.questionText.textContent = "Preparando historias que inspiran y nuevas preguntas aleatorias...";
+            updateVoiceUI('idle', 'Consultando Inteligencia Artificial...');
+
+            const questions = await fetchAIQuestions(QUESTIONS_PER_ROUND);
+            questions.forEach(item => state.askedHistory.push(item.q));
+
+            state.currentRoundQuestions = questions;
+            state.currentIndex = 0;
+            state.correctCount = 0;
+            state.wrongCount = 0;
+            state.history = [];
+
+            els.scoreCorrect.textContent = "0";
+            els.scoreWrong.textContent = "0";
+
+            let introText = "";
+            if (isAutoRestart) {
+                introText = `¡Vamos por otra ronda, ${state.playerName}! Nuevos temas y nuevas reflexiones. `;
+            } else if (!skipWelcomeName) {
+                introText = `¡Qué bueno verte de nuevo, ${state.playerName}! Empecemos. `;
+            }
+
+            askCurrentQuestion(introText);
+        }
+
+        function askCurrentQuestion(prefixText = "") {
+            if (state.paused) return;
+
+            state.noSpeechRetries = 0;
+            const qObj = state.currentRoundQuestions[state.currentIndex];
+            if (!qObj) return;
+
+            const qNum = state.currentIndex + 1;
+            const totalQ = state.currentRoundQuestions.length;
+
+            els.categoryBadge.textContent = qObj.category;
+            els.questionCounter.textContent = `Pregunta ${qNum} de ${totalQ}`;
+            els.progressBar.style.width = `${(qNum / totalQ) * 100}%`;
+
+            if (qObj.anecdote) {
+                els.anecdoteText.textContent = qObj.anecdote;
+                els.anecdoteBox.classList.remove('hidden');
+            } else {
+                els.anecdoteBox.classList.add('hidden');
+            }
+
+            els.questionText.textContent = qObj.q;
+            els.feedbackBox.classList.add('hidden');
+            els.transcriptPreview.textContent = "";
+            els.manualInput.value = "";
+
+            const fullSpeech = `${prefixText}${qObj.anecdote ? qObj.anecdote + ' ... Dime, ' : ''}${qObj.q}`;
+
+            speak(fullSpeech, () => {
+                startListening();
+            });
+        }
+
+        function nextQuestion() {
+            if (state.paused) return;
+            state.currentIndex++;
+
+            if (state.currentIndex < state.currentRoundQuestions.length) {
+                askCurrentQuestion();
+            } else {
+                finishRound();
+            }
+        }
+
+        function buildEmotionalRecordMessage(name, correct, wrong, total, stats) {
+            const scoreLine = `${name}, lograste ${correct} ${correct === 1 ? 'pregunta bien' : 'preguntas bien'} y ${wrong} ${wrong === 1 ? 'mal' : 'mal'}.`;
+
+            if (stats.gamesPlayed === 1) {
+                if (correct === total) {
+                    return `${scoreLine} ¡Impresionante debut! Arrancaste con puntuación perfecta y ya dejaste la vara altísima en tu récord. ¿Podrás mantener esa corona en la siguiente ronda?`;
+                }
+                return `${scoreLine} Ya estrené tu récord personal con ${correct} puntos. ¡Estuviste muy cerca de la cima! Vamos de nuevo, que la revancha empieza ya.`;
+            }
+
+            if (stats.prevBest !== null && correct > stats.prevBest) {
+                return `${scoreLine} ¡ROMPISTE TU PROPIO RÉCORD! Superaste tu marca anterior de ${stats.prevBest} aciertos y llevas ${stats.gamesPlayed} partidas jugadas. ¡Estás imparable, vamos por otro récord ahora mismo!`;
+            }
+
+            if (correct === total) {
+                return `${scoreLine} ¡Otra ronda perfecta! Llevas ${stats.gamesPlayed} partidas y sigues demostrando una mente brillante y consciente. ¡A ver si repites la hazaña!`;
+            }
+
+            if (stats.prevBest !== null && correct === stats.prevBest) {
+                return `${scoreLine} ¡Igualaste tu mejor récord histórico de ${stats.allTimeBest} puntos! Solo te falta un acierto más para hacer historia. ¡Vamos por él!`;
+            }
+
+            return `${scoreLine} Tu récord máximo sigue en ${stats.allTimeBest} aciertos tras ${stats.gamesPlayed} partidas. ¡No te quedes con las ganas, esta ronda que empieza es tuya para superarlo!`;
+        }
+
+        function finishRound() {
+            clearAllTimers();
+            stopListening();
+            els.gameView.classList.add('hidden');
+            els.resultsView.classList.remove('hidden');
+
+            const total = state.correctCount + state.wrongCount;
+            const playerName = state.playerName || "Invitado";
+            const stats = saveRoundRecord(playerName, state.correctCount, state.wrongCount, total);
+
+            els.resultsPlayerLabel.textContent = `Jugador: ${playerName} · Récord máximo: ${stats.allTimeBest}/${total}`;
+            els.finalCorrect.textContent = state.correctCount;
+            els.finalWrong.textContent = state.wrongCount;
+
+            els.resultsBreakdown.innerHTML = state.history.map((item, idx) => `
+                <div class="p-3 rounded-xl bg-slate-800/70 border ${item.isCorrect ? 'border-emerald-500/30' : 'border-rose-500/30'}">
+                    <div class="flex items-start justify-between gap-2">
+                        <span class="font-semibold text-slate-200">${idx + 1}. ${escapeHtml(item.question)}</span>
+                        <span class="${item.isCorrect ? 'text-emerald-400' : 'text-rose-400'} font-bold shrink-0">
+                            ${item.isCorrect ? '✓ Bien' : '✕ Mal'}
+                        </span>
+                    </div>
+                    <div class="text-slate-400 mt-1">
+                        Respuesta: <span class="text-slate-200">${escapeHtml(item.correctAnswer)}</span>
+                    </div>
+                </div>
+            `).join('');
+
+            const emotionalSpeech = buildEmotionalRecordMessage(playerName, state.correctCount, state.wrongCount, total, stats);
+            els.finalSummarySpeech.textContent = emotionalSpeech;
+
+            speak(emotionalSpeech, () => {
+                startRestartCountdown();
+            });
+        }
+
+        function startRestartCountdown() {
+            let secondsLeft = 5;
+            els.restartCountdown.textContent = secondsLeft;
+
+            clearInterval(state.restartTimer);
+            state.restartTimer = setInterval(() => {
+                if (state.paused) return;
+                secondsLeft--;
+                els.restartCountdown.textContent = secondsLeft;
+
+                if (secondsLeft <= 0) {
+                    clearInterval(state.restartTimer);
+                    state.roundNumber++;
+                    startNewRound(true, true);
+                }
+            }, 1000);
+        }
+
+        function unlockAndStart() {
+            if (state.started) return;
+            state.started = true;
+            els.overlay.classList.add('opacity-0', 'pointer-events-none');
+            setTimeout(() => els.overlay.classList.add('hidden'), 300);
+
+            if ('speechSynthesis' in window) {
+                loadVoices();
+            }
+
+            state.recognition = initSpeechRecognition();
+            const hasName = loadSavedName();
+
+            if (!hasName) {
+                askPlayerNameByVoice();
+            } else {
+                startNewRound(false, false);
+            }
+        }
+
+        els.headerName.addEventListener('change', (e) => {
+            if (savePlayerName(e.target.value)) {
+                showToast(`Nombre guardado: ${state.playerName}`);
+                if (state.askingName) {
+                    handleNameResponse(state.playerName);
+                }
+            }
+        });
+
+        els.btnClearRecords.addEventListener('click', () => {
+            try { localStorage.removeItem(STORAGE_RECORDS_KEY); } catch (e) {}
+            renderRecords();
+            showToast("Récords borrados.");
+        });
+
+        els.btnUnlock.addEventListener('click', (e) => {
+            e.stopPropagation();
+            unlockAndStart();
+        });
+
+        els.overlay.addEventListener('click', (e) => {
+            if (e.target === els.overlay) unlockAndStart();
+        });
+
+        els.btnMicAction.addEventListener('click', () => {
+            if (state.paused) return;
+            if (state.isSpeaking) {
+                if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+                state.isSpeaking = false;
+                startListening();
+            } else if (!state.isListening) {
+                state.noSpeechRetries = 0;
+                startListening();
+            }
+        });
+
+        els.btnRepeat.addEventListener('click', () => {
+            if (state.paused || !els.resultsView.classList.contains('hidden')) return;
+            stopListening();
+            if (state.askingName) {
+                askPlayerNameByVoice();
+            } else {
+                askCurrentQuestion("Te repito: ");
+            }
+        });
+
+        els.btnSkip.addEventListener('click', () => {
+            if (state.paused || !els.resultsView.classList.contains('hidden')) return;
+            clearAllTimers();
+            stopListening();
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            state.isSpeaking = false;
+
+            if (state.askingName) {
+                savePlayerName("Invitado");
+                state.askingName = false;
+                startNewRound(false, true);
+                return;
+            }
+
+            const currentQ = state.currentRoundQuestions[state.currentIndex];
+            if (!currentQ) return;
+            state.wrongCount++;
+            els.scoreWrong.textContent = state.wrongCount;
+            state.history.push({
+                question: currentQ.q,
+                userAnswer: "(Saltada)",
+                correctAnswer: currentQ.displayAnswer,
+                isCorrect: false
+            });
+            nextQuestion();
+        });
+
+        els.btnToggleKeyboard.addEventListener('click', () => {
+            els.manualContainer.classList.toggle('hidden');
+            if (!els.manualContainer.classList.contains('hidden')) {
+                els.manualInput.focus();
+            }
+        });
+
+        function submitManualAnswer() {
+            const val = els.manualInput.value.trim();
+            if (!val) return;
+            clearAllTimers();
+            stopListening();
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            state.isSpeaking = false;
+            els.manualInput.value = "";
+
+            if (state.askingName) {
+                handleNameResponse(val);
+            } else {
+                evaluateAnswer(val);
+            }
+        }
+
+        els.btnManualSubmit.addEventListener('click', submitManualAnswer);
+        els.manualInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') submitManualAnswer();
+        });
+
+        els.btnPause.addEventListener('click', () => {
+            state.paused = !state.paused;
+            if (state.paused) {
+                clearAllTimers();
+                stopListening();
+                if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+                state.isSpeaking = false;
+                els.textPause.textContent = "Reanudar";
+                updateVoiceUI('idle', 'Juego en pausa');
+            } else {
+                els.textPause.textContent = "Pausar";
+                if (!els.resultsView.classList.contains('hidden')) {
+                    startRestartCountdown();
+                } else if (state.askingName) {
+                    askPlayerNameByVoice();
+                } else if (!els.feedbackBox.classList.contains('hidden')) {
+                    nextQuestion();
+                } else {
+                    askCurrentQuestion("Continuamos. ");
+                }
+            }
+        });
+
+        els.btnShare.addEventListener('click', () => {
+            const shareText = encodeURIComponent("🎙️ ¡Te reto en esta Trivia Consciente por Voz con IA! Te habla, te cuenta historias que inspiran a mejorar el mundo y guarda tu récord: " + window.location.href);
+            window.open(`https://api.whatsapp.com/send?text=${shareText}`, '_blank');
+        });
+
+        window.onload = () => {
+            loadSavedName();
+            renderRecords();
+            loadVoices();
+
+            // Arranque automático al abrir; si el navegador exige interacción táctil previa, el overlay queda activo
+            setTimeout(() => {
+                if (!state.started) {
+                    unlockAndStart();
+                }
+            }, 250);
+        };
+    </script>
+</body>
+</html>
