@@ -1,0 +1,1090 @@
+<!doctype html>
+<html lang="es"><head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="color-scheme" content="light dark">
+    <link rel="icon" href="data:,">
+    <title>HABLEMOS</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #eef1f8;
+        --surface: #ffffff;
+        --surface-2: #e6ebf7;
+        --ink: #101828;
+        --muted: #46536b;
+        --border: #c3cde3;
+        --primary: #1d4ed8;
+        --primary-ink: #ffffff;
+        --primary-soft: #dbe7ff;
+        --danger: #b42318;
+        --danger-soft: #fde8e5;
+        --ok: #067647;
+        --shadow: 0 10px 28px rgba(16, 24, 40, 0.16);
+        --radius: 18px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0c1120;
+          --surface: #161e33;
+          --surface-2: #1e2947;
+          --ink: #f2f5ff;
+          --muted: #b3bed6;
+          --border: #33436b;
+          --primary: #7aa5ff;
+          --primary-ink: #0a1730;
+          --primary-soft: #22355f;
+          --danger: #ff9d94;
+          --danger-soft: #47211e;
+          --ok: #5fd6a5;
+          --shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+        }
+      }
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        line-height: 1.45;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      body.banner-visible {
+        padding-bottom: calc(196px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      }
+      button, input, textarea { font: inherit; color: inherit; }
+      button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+      button:focus-visible, input:focus-visible, textarea:focus-visible {
+        outline: 3px solid var(--primary);
+        outline-offset: 2px;
+      }
+      .wrap { max-width: 880px; margin: 0 auto; padding: 20px 16px 40px; }
+
+      /* ---------- Intro ---------- */
+      .intro h1 {
+        margin: 4px 0 6px;
+        font-size: clamp(1.7rem, 6vw, 2.4rem);
+        line-height: 1.15;
+        letter-spacing: -0.01em;
+      }
+      .intro p { margin: 0 0 18px; font-size: 1.15rem; color: var(--muted); max-width: 34em; }
+      .intro strong { color: var(--ink); }
+
+      /* ---------- Tabs ---------- */
+      .tabs {
+        position: sticky; top: 0; z-index: 30;
+        display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+        padding: 8px 0 10px;
+        background: var(--bg);
+      }
+      .tab {
+        position: relative;
+        min-height: 60px; border: 2px solid var(--border); border-radius: 16px;
+        background: var(--surface); color: var(--ink);
+        font-size: 1.02rem; font-weight: 700;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+        padding: 6px 2px;
+      }
+      .tab svg { width: 24px; height: 24px; }
+      .tab[aria-selected="true"] { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
+      .tab .badge {
+        position: absolute; top: 4px; right: 6px;
+        min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px;
+        background: var(--danger); color: #fff; font-size: 0.82rem; line-height: 22px;
+      }
+      @media (prefers-color-scheme: dark) { .tab .badge { color: #2a0d0a; } }
+
+      section.view { margin-top: 10px; }
+      section.view > h2, .block-title { font-size: 1.45rem; margin: 14px 0 6px; }
+      .hint { color: var(--muted); font-size: 1.05rem; margin: 0 0 14px; }
+
+      /* ---------- Frases rápidas ---------- */
+      .quick { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 22px; }
+      .quick button {
+        min-height: 58px; padding: 10px 18px; border-radius: 999px;
+        border: 2px solid var(--primary); background: var(--primary-soft);
+        font-size: 1.15rem; font-weight: 700;
+      }
+      .quick button:active { transform: scale(0.97); }
+      .quick button.urgent { border-color: var(--danger); background: var(--danger-soft); }
+
+      /* ---------- Buscador ---------- */
+      .search-label { display: block; font-weight: 700; font-size: 1.1rem; margin-bottom: 8px; }
+      #search {
+        width: 100%; min-height: 60px; padding: 12px 16px;
+        font-size: 1.2rem; border: 2px solid var(--border); border-radius: 16px;
+        background: var(--surface);
+      }
+      #search::placeholder { color: var(--muted); }
+
+      /* ---------- Temas / subtemas / frases ---------- */
+      .topics { display: grid; gap: 12px; margin-top: 20px; }
+      @media (min-width: 700px) { .topics { grid-template-columns: 1fr 1fr; align-items: start; } }
+      .topic {
+        background: var(--surface); border: 2px solid var(--border);
+        border-radius: var(--radius); overflow: hidden;
+      }
+      .topic.open { border-color: var(--primary); }
+      .topic.emergency { border-color: var(--danger); }
+      .topic-btn {
+        width: 100%; min-height: 84px; border: 0; background: transparent; text-align: left;
+        display: flex; align-items: center; gap: 14px; padding: 14px 16px;
+      }
+      .chip {
+        flex: 0 0 auto; width: 54px; height: 54px; border-radius: 16px;
+        display: grid; place-items: center; color: #fff;
+      }
+      .chip svg { width: 30px; height: 30px; }
+      .topic-text { flex: 1 1 auto; min-width: 0; }
+      .topic-name { display: block; font-size: 1.3rem; font-weight: 800; line-height: 1.2; }
+      .topic-meta { display: block; color: var(--muted); font-size: 0.98rem; margin-top: 2px; }
+      .chevron { flex: 0 0 auto; width: 30px; height: 30px; color: var(--muted); transition: transform 0.2s ease; }
+      .open > .topic-btn .chevron, .sub.open > .sub-btn .chevron { transform: rotate(180deg); }
+
+      .topic-panel { padding: 4px 12px 14px; display: grid; gap: 10px; }
+      .sub { border: 2px solid var(--border); border-radius: 14px; background: var(--bg); overflow: hidden; }
+      .sub.open { border-color: var(--primary); }
+      .sub-btn {
+        width: 100%; min-height: 64px; border: 0; background: transparent; text-align: left;
+        display: flex; align-items: center; gap: 10px; padding: 12px 14px;
+        font-size: 1.18rem; font-weight: 700;
+      }
+      .sub-btn .topic-text { font-size: 1.18rem; }
+      .sub-panel { padding: 2px 10px 12px; display: grid; gap: 10px; }
+
+      .phrase {
+        width: 100%; min-height: 66px; text-align: left;
+        display: flex; align-items: center; gap: 12px;
+        padding: 12px 16px; border-radius: 14px;
+        border: 2px solid var(--border); background: var(--surface);
+        font-size: 1.28rem; font-weight: 600; line-height: 1.3;
+      }
+      .phrase svg { flex: 0 0 auto; width: 26px; height: 26px; color: var(--primary); }
+      .phrase:active { transform: scale(0.99); }
+      .phrase.speaking { border-color: var(--primary); background: var(--primary-soft); }
+      .phrase .ctx { display: block; font-size: 0.92rem; font-weight: 600; color: var(--muted); margin-top: 2px; }
+
+      .back-btn {
+        min-height: 56px; border-radius: 14px; border: 2px dashed var(--border);
+        background: transparent; font-size: 1.1rem; font-weight: 700; color: var(--muted);
+        padding: 10px 16px; width: 100%;
+      }
+
+      /* ---------- Botones generales ---------- */
+      .btn {
+        min-height: 62px; padding: 12px 20px; border-radius: 16px;
+        border: 2px solid var(--border); background: var(--surface);
+        font-size: 1.18rem; font-weight: 800;
+        display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+      }
+      .btn svg { width: 26px; height: 26px; flex: 0 0 auto; }
+      .btn.primary { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
+      .btn:active { transform: scale(0.98); }
+      .btn-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+      .btn-row .btn { flex: 1 1 200px; }
+
+      /* ---------- Escribir ---------- */
+      #writeText {
+        width: 100%; min-height: 150px; padding: 16px; resize: vertical;
+        font-size: 1.5rem; line-height: 1.4;
+        border: 2px solid var(--border); border-radius: var(--radius); background: var(--surface);
+      }
+      #bigText {
+        margin-top: 18px; padding: 28px 22px; border-radius: var(--radius);
+        background: var(--ink); color: var(--bg);
+        font-size: clamp(2rem, 8vw, 3.2rem); font-weight: 800; line-height: 1.25;
+        overflow-wrap: anywhere;
+      }
+      @media (prefers-color-scheme: dark) { #bigText { background: var(--primary-soft); color: var(--ink); } }
+
+      /* ---------- Escuchar ---------- */
+      .mic-zone { display: grid; justify-items: center; gap: 12px; padding: 10px 0 4px; }
+      #micBtn {
+        width: min(78vw, 300px); min-height: 96px; border-radius: 999px;
+        border: 3px solid var(--primary); background: var(--primary); color: var(--primary-ink);
+        font-size: 1.5rem; font-weight: 800;
+        display: flex; align-items: center; justify-content: center; gap: 14px; padding: 14px 24px;
+      }
+      #micBtn svg { width: 38px; height: 38px; flex: 0 0 auto; }
+      #micBtn.listening { background: var(--danger); border-color: var(--danger); color: #fff; }
+      @media (prefers-color-scheme: dark) { #micBtn.listening { color: #2a0d0a; } }
+      #micStatus { margin: 0; font-size: 1.12rem; font-weight: 700; color: var(--muted); text-align: center; min-height: 1.5em; }
+      #micStatus.on { color: var(--danger); }
+      .transcript-box {
+        margin-top: 16px; padding: 22px; border-radius: var(--radius);
+        border: 2px solid var(--border); background: var(--surface); min-height: 170px;
+      }
+      .transcript-box .label { font-size: 0.98rem; font-weight: 800; color: var(--muted); margin: 0 0 8px; }
+      #transcript {
+        margin: 0; font-size: clamp(1.7rem, 6.5vw, 2.5rem); font-weight: 700; line-height: 1.3;
+        overflow-wrap: anywhere;
+      }
+      #transcript.empty { color: var(--muted); font-weight: 600; font-size: 1.35rem; }
+      #interim { margin: 10px 0 0; font-size: 1.45rem; color: var(--muted); font-style: italic; overflow-wrap: anywhere; }
+      #interim:empty { display: none; }
+
+      /* ---------- Conversación ---------- */
+      .history { display: grid; gap: 12px; margin-top: 8px; }
+      .bubble { max-width: 88%; padding: 14px 18px; border-radius: 20px; border: 2px solid var(--border); background: var(--surface); }
+      .bubble .who { font-size: 0.92rem; font-weight: 800; color: var(--muted); margin: 0 0 4px; }
+      .bubble .what { margin: 0; font-size: 1.35rem; font-weight: 650; line-height: 1.35; overflow-wrap: anywhere; }
+      .bubble.me { justify-self: end; background: var(--primary-soft); border-color: var(--primary); border-bottom-right-radius: 6px; }
+      .bubble.them { justify-self: start; border-bottom-left-radius: 6px; }
+      .empty-note {
+        padding: 22px; border: 2px dashed var(--border); border-radius: var(--radius);
+        color: var(--muted); font-size: 1.12rem; text-align: center;
+      }
+
+      /* ---------- Ayuda / conexión ---------- */
+      .help {
+        margin-top: 38px; padding: 22px; border-radius: var(--radius);
+        background: var(--surface); border: 2px solid var(--border);
+      }
+      .help h2 { margin: 0 0 8px; font-size: 1.4rem; }
+      .help p, .help li { font-size: 1.08rem; }
+      .help ul { margin: 8px 0; padding-left: 1.3em; }
+      .help li { margin: 6px 0; }
+      .seg { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 4px; }
+      .seg button {
+        min-height: 54px; padding: 10px 20px; border-radius: 999px;
+        border: 2px solid var(--border); background: var(--bg);
+        font-size: 1.08rem; font-weight: 700;
+      }
+      .seg button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
+      .help .btn { margin-top: 14px; }
+      footer { margin-top: 26px; text-align: center; color: var(--muted); font-size: 1rem; }
+
+      /* ---------- Barra de frase dicha ---------- */
+      #banner {
+        position: fixed; z-index: 40;
+        left: 12px; right: 12px;
+        bottom: calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        max-width: 856px; margin: 0 auto;
+        background: var(--surface); border: 3px solid var(--primary);
+        border-radius: 22px; box-shadow: var(--shadow);
+        padding: 12px; display: flex; gap: 10px; align-items: stretch;
+      }
+      #banner[hidden] { display: none; }
+      #bannerMain {
+        flex: 1 1 auto; min-width: 0; border: 0; background: transparent; text-align: left;
+        padding: 4px 6px; min-height: 64px;
+      }
+      #bannerMain .label { display: block; font-size: 0.9rem; font-weight: 800; color: var(--primary); }
+      #bannerText {
+        display: block; font-size: 1.35rem; font-weight: 800; line-height: 1.25;
+        overflow-wrap: anywhere;
+      }
+      #bannerListen {
+        flex: 0 0 auto; border: 0; border-radius: 16px;
+        background: var(--primary); color: var(--primary-ink);
+        font-size: 1.05rem; font-weight: 800; padding: 10px 16px; min-height: 64px;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      }
+      #bannerListen svg { width: 28px; height: 28px; }
+      #bannerClose {
+        flex: 0 0 auto; width: 44px; min-height: 64px; border: 0; border-radius: 14px;
+        background: var(--surface-2); font-size: 1.4rem; font-weight: 800; color: var(--muted);
+      }
+      .topic-btn, .sub-btn, #topicsWrap { scroll-margin-top: 104px; }
+      @media (max-width: 560px) {
+        #banner { flex-wrap: wrap; }
+        #bannerMain { flex: 1 1 calc(100% - 64px); min-height: 56px; }
+        #bannerText { font-size: 1.28rem; }
+        #bannerClose { min-height: 56px; }
+        #bannerListen {
+          order: 3; flex: 1 1 100%; min-height: 58px;
+          flex-direction: row; font-size: 1.12rem;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * { transition: none !important; }
+        .quick button:active, .phrase:active, .btn:active { transform: none; }
+      }
+    </style>
+  </head>
+  <body class="">
+    <div class="wrap">
+      <header class="intro">
+        <h1>Toca una frase y el teléfono la dirá en voz alta</h1>
+        <p>Para platicar con una persona oyente: <strong>tú tocas frases</strong> y el teléfono habla; luego tocas <strong>Escuchar</strong> y lees en letras grandes lo que te responden.</p>
+      </header>
+
+      <nav class="tabs" role="tablist" aria-label="Secciones de HABLEMOS">
+        <button class="tab" role="tab" id="tab-frases" data-view="frases" aria-selected="true" aria-controls="view-frases">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+          Frases
+        </button>
+        <button class="tab" role="tab" id="tab-escribir" data-view="escribir" aria-selected="false" aria-controls="view-escribir">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"></path></svg>
+          Escribir
+        </button>
+        <button class="tab" role="tab" id="tab-escuchar" data-view="escuchar" aria-selected="false" aria-controls="view-escuchar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" x2="12" y1="19" y2="22"></line></svg>
+          Escuchar
+        </button>
+        <button class="tab" role="tab" id="tab-charla" data-view="charla" aria-selected="false" aria-controls="view-charla">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"></path></svg>
+          Charla <span class="badge" id="charlaBadge" hidden="">0</span>
+        </button>
+      </nav>
+
+      <main>
+        <!-- ============ FRASES ============ -->
+        <section class="view" id="view-frases" role="tabpanel" aria-labelledby="tab-frases">
+          <h2 class="block-title">Frases rápidas</h2>
+          <p class="hint">Tócala y el teléfono la dice al instante.</p>
+          <div class="quick" id="quick"></div>
+
+          <label class="search-label" for="search">Buscar una frase</label>
+          <input id="search" type="search" autocomplete="off" placeholder="Ejemplo: baño, cuenta, ayuda…">
+
+          <div id="searchResults" hidden="">
+            <h2 class="block-title" id="searchTitle">Resultados</h2>
+            <div class="sub-panel" id="searchList" style="padding:0"></div>
+            <button class="back-btn" id="clearSearch" type="button" style="margin-top:12px">← Ver todos los temas</button>
+          </div>
+
+          <div id="topicsWrap">
+            <h2 class="block-title">Temas</h2>
+            <p class="hint">Toca un tema, luego un subtema, y al final la frase que quieres decir.</p>
+            <div class="topics" id="topics"></div>
+          </div>
+        </section>
+
+        <!-- ============ ESCRIBIR ============ -->
+        <section class="view" id="view-escribir" role="tabpanel" aria-labelledby="tab-escribir" hidden="">
+          <h2>Escribe lo que quieres decir</h2>
+          <p class="hint">Escribe cualquier oración y toca el botón grande para que el teléfono la pronuncie. También puedes mostrarla en letras enormes.</p>
+          <label class="search-label" for="writeText">Tu oración</label>
+          <textarea id="writeText" placeholder="Ejemplo: Hola, vengo a recoger un paquete a nombre de…" aria-label="Escribe tu oración"></textarea>
+          <div class="btn-row">
+            <button class="btn primary" id="sayWritten" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+              Decir en voz alta
+            </button>
+            <button class="btn" id="showBig" type="button">Mostrar en grande</button>
+            <button class="btn" id="clearWritten" type="button">Borrar</button>
+          </div>
+          <div id="bigText" aria-live="polite" hidden=""></div>
+        </section>
+
+        <!-- ============ ESCUCHAR ============ -->
+        <section class="view" id="view-escuchar" role="tabpanel" aria-labelledby="tab-escuchar" hidden="">
+          <h2>Escuchar a la otra persona</h2>
+          <p class="hint">Toca el botón y acerca el teléfono a la persona que habla. Sus palabras aparecerán aquí en letras grandes.</p>
+          <div class="mic-zone">
+            <button id="micBtn" type="button" aria-pressed="false" class="">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" x2="12" y1="19" y2="22"></line></svg>
+              <span id="micLabel">Escuchar</span>
+            </button>
+            <p id="micStatus" aria-live="polite" class="">El micrófono está apagado.</p>
+          </div>
+          <div class="transcript-box">
+            <p class="label">LO QUE TE DIJERON</p>
+            <p id="transcript" class="empty">Aquí aparecerá lo que diga la otra persona.</p>
+            <p id="interim" aria-live="polite"></p>
+          </div>
+          <div class="btn-row">
+            <button class="btn primary" id="replyPhrases" type="button">Responder con frases</button>
+            <button class="btn" id="replyWrite" type="button">Responder escribiendo</button>
+            <button class="btn" id="clearTranscript" type="button">Borrar texto</button>
+          </div>
+          <p class="hint" style="margin-top:16px">Escuchar necesita permiso para usar el micrófono y, en la mayoría de los teléfonos Android, conexión a internet. Funciona mejor en el navegador Chrome.</p>
+        </section>
+
+        <!-- ============ CHARLA ============ -->
+        <section class="view" id="view-charla" role="tabpanel" aria-labelledby="tab-charla" hidden="">
+          <h2>La conversación</h2>
+          <p class="hint">Aquí se guarda lo que dijiste con el teléfono y lo que te respondieron, mientras la aplicación siga abierta.</p>
+          <div class="history" id="history"><div class="empty-note" id="historyEmpty">Todavía no hay conversación. Toca una frase en «Frases» o escucha a la otra persona en «Escuchar».</div></div>
+          <div class="btn-row">
+            <button class="btn" id="clearHistory" type="button">Borrar conversación</button>
+          </div>
+        </section>
+
+        <!-- ============ AYUDA ============ -->
+        <section class="help" aria-labelledby="helpTitle">
+          <h2 id="helpTitle">Voz y conexión</h2>
+          <p><strong>Velocidad de la voz</strong></p>
+          <div class="seg" role="group" aria-label="Velocidad de la voz">
+            <button type="button" data-rate="0.8" aria-pressed="false">Lenta</button>
+            <button type="button" data-rate="1" aria-pressed="true">Normal</button>
+            <button type="button" data-rate="1.15" aria-pressed="false">Rápida</button>
+          </div>
+          <button class="btn" id="testVoice" type="button">Probar la voz</button>
+          <p style="margin-top:18px"><strong>¿Qué funciona sin internet?</strong></p>
+          <ul>
+            <li><strong>Sin internet:</strong> los temas, las frases, la búsqueda y la escritura libre. La voz también, si tu teléfono tiene instalada una voz en español (en Android casi siempre viene de fábrica). Sube el volumen para que se escuche bien.</li>
+            <li><strong>Con internet:</strong> «Escuchar», porque el teléfono convierte la voz en texto usando un servicio en línea. También necesita que le des permiso al micrófono.</li>
+          </ul>
+          <p><strong>Llevar HABLEMOS a otro teléfono:</strong> descarga el archivo y compártelo por WhatsApp. Al abrirlo como archivo, las frases y la voz funcionan; «Escuchar» funciona mejor desde un enlace en Chrome, porque el navegador protege el micrófono en archivos sueltos.</p>
+          <button class="btn primary" id="downloadHtml" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" x2="12" y1="15" y2="3"></line></svg>
+            Descargar HABLEMOS (archivo HTML)
+          </button>
+        </section>
+      </main>
+
+      <footer>HABLEMOS · Comunicación para todas las personas</footer>
+    </div>
+
+    <!-- Barra con la última frase dicha -->
+    <div id="banner" hidden="">
+      <button id="bannerMain" type="button" aria-label="Repetir la frase">
+        <span class="label">DIJISTE · TOCA PARA REPETIR</span>
+        <span id="bannerText"></span>
+      </button>
+      <button id="bannerListen" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" x2="12" y1="19" y2="22"></line></svg>
+        Escuchar respuesta
+      </button>
+      <button id="bannerClose" type="button" aria-label="Cerrar la frase">×</button>
+    </div>
+
+    <script>
+      "use strict";
+      /* ================================================================
+         HABLEMOS — comunicación para personas con discapacidad auditiva
+         Para agregar temas o frases nuevas, edita solo la lista TEMAS.
+         Cada tema tiene subtemas, y cada subtema una lista de frases.
+         Al tocar una frase, el teléfono la pronuncia en español.
+         ================================================================ */
+      var ICONS = {
+        smile: '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/>',
+        users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+        cart: '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
+        bus: '<path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M4 11h16"/><circle cx="7.5" cy="14.5" r="0.5" fill="currentColor"/><circle cx="16.5" cy="14.5" r="0.5" fill="currentColor"/><path d="M7 18v2M17 18v2"/>',
+        health: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/>',
+        drop: '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>',
+        briefcase: '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
+        heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+        help: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" x2="12.01" y1="17" y2="17"/>',
+        sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+        speaker: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>',
+        chevron: '<polyline points="6 9 12 15 18 9"/>'
+      };
+      function svgIcon(name, cls) {
+        return '<svg class="' + (cls || "") + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[name] + "</svg>";
+      }
+
+      var FRASES_RAPIDAS = [
+        "Sí.", "No.", "Gracias.", "Por favor.",
+        "No entiendo.", "Repítelo, por favor.", "Un momento, por favor.", "Ayuda, por favor."
+      ];
+
+      var TEMAS = [
+        { nombre: "Saludos y presentaciones", icono: "smile", color: "#b45309", subtemas: [
+          { nombre: "Saludar", frases: ["Hola, buenos días.", "Hola, buenas tardes.", "Hola, buenas noches.", "¿Cómo estás?", "Muy bien, gracias. ¿Y tú?", "Qué gusto verte."] },
+          { nombre: "Presentarme", frases: ["Hola, mucho gusto.", "Soy una persona sorda.", "Me comunico con esta aplicación.", "Por favor, háblame de frente.", "¿Cómo te llamas?", "Es un gusto conocerte."] },
+          { nombre: "Despedirme", frases: ["Hasta luego.", "Nos vemos pronto.", "Que tengas un buen día.", "Gracias por tu tiempo.", "Cuídate mucho.", "Adiós, hasta mañana."] },
+          { nombre: "Comunicación accesible", frases: ["Por favor, escríbelo aquí.", "Habla despacio, por favor.", "No te entiendo, ¿puedes repetirlo?", "Mírame cuando me hables, por favor.", "¿Sabes lengua de señas?", "Prefiero que me escribas."] }
+        ]},
+        { nombre: "Familia y amistades", icono: "users", color: "#0f766e", subtemas: [
+          { nombre: "En casa", frases: ["Ya llegué a casa.", "¿Dónde están las llaves?", "Voy a salir un rato.", "Regreso en una hora.", "¿Puedes ayudarme con esto?", "Hoy me quedo en casa."] },
+          { nombre: "Con la familia", frases: ["Los quiero mucho.", "Feliz cumpleaños.", "Felicidades por tu logro.", "¿Cómo está la familia?", "Saludos a todos en casa.", "Gracias por cuidarme."] },
+          { nombre: "Con amistades", frases: ["¿Quieres salir hoy?", "Vamos a tomar un café.", "Te invito a mi casa.", "Hace mucho que no nos vemos.", "Cuéntame, ¿qué has hecho?", "Me dio mucho gusto verte."] },
+          { nombre: "Hacer planes", frases: ["¿A qué hora nos vemos?", "Nos vemos a las cinco.", "¿Dónde nos encontramos?", "Llego en quince minutos.", "Hoy no puedo, ¿mañana sí?", "Avísame cuando llegues."] }
+        ]},
+        { nombre: "Compras y restaurantes", icono: "cart", color: "#7c3aed", subtemas: [
+          { nombre: "En la tienda", frases: ["¿Cuánto cuesta esto?", "¿Tienen de otro color?", "¿Tienen una talla más grande?", "Solo estoy viendo, gracias.", "Me llevo este, por favor.", "¿Dónde puedo pagar?"] },
+          { nombre: "Pagar", frases: ["¿Aceptan tarjeta?", "Pago en efectivo.", "¿Me da mi cambio, por favor?", "¿Me puede dar un recibo?", "Creo que hay un error en la cuenta.", "¿Tienen algún descuento?"] },
+          { nombre: "En el restaurante", frases: ["Una mesa para dos, por favor.", "¿Me puede dar el menú?", "Quiero ordenar, por favor.", "Sin picante, por favor.", "La cuenta, por favor.", "Estuvo muy rico, gracias."] },
+          { nombre: "Comida y bebida", frases: ["Un vaso de agua, por favor.", "Quiero un café, por favor.", "¿Qué me recomienda?", "Tengo alergia a los cacahuates.", "¿Esto lleva carne?", "Para llevar, por favor."] }
+        ]},
+        { nombre: "Transporte y direcciones", icono: "bus", color: "#0369a1", subtemas: [
+          { nombre: "Pedir direcciones", frases: ["¿Cómo llego a este lugar?", "¿Está lejos de aquí?", "¿Me puede mostrar en el mapa?", "¿Hacia dónde debo caminar?", "¿Es por esta calle?", "Muchas gracias por su ayuda."] },
+          { nombre: "Autobús y metro", frases: ["¿Este autobús va al centro?", "¿Dónde está la parada?", "¿A qué hora pasa el siguiente?", "Me bajo en la próxima parada.", "¿Cuánto cuesta el boleto?", "¿Cuál es la estación más cercana?"] },
+          { nombre: "Taxi o aplicación", frases: ["Lléveme a esta dirección, por favor.", "¿Cuánto me cobra hasta allá?", "Pare aquí, por favor.", "Voy con prisa, por favor.", "¿Puede esperar un momento?", "Gracias, aquí está bien."] },
+          { nombre: "En el camino", frases: ["No sé dónde estoy.", "¿Me puede ayudar a ubicarme?", "Necesito llegar a esta dirección.", "¿Falta mucho para llegar?", "Bájeme en la esquina, por favor.", "Tenga cuidado, por favor."] }
+        ]},
+        { nombre: "Salud y emergencias", icono: "health", color: "#b42318", emergencia: true, subtemas: [
+          { nombre: "Emergencia", frases: ["¡Ayuda, por favor!", "Necesito ayuda ahora mismo.", "Llamen a una ambulancia.", "Llamen a la policía.", "Es una emergencia.", "No puedo respirar bien.", "Me siento muy mal.", "Soy una persona sorda, por favor escríbame."] },
+          { nombre: "En el médico", frases: ["Tengo cita con el doctor.", "Me duele aquí.", "Tengo fiebre desde ayer.", "Necesito una receta.", "¿Cada cuánto tomo la medicina?", "Por favor, escríbame las indicaciones."] },
+          { nombre: "En la farmacia", frases: ["Busco esta medicina.", "¿Tiene algo para el dolor?", "¿Necesito receta para esto?", "¿Cuánto cuesta?", "¿Cómo se toma?", "Gracias, es todo."] },
+          { nombre: "Cómo me siento", frases: ["Me duele la cabeza.", "Me duele el estómago.", "Tengo tos y gripa.", "Tengo mareos.", "Necesito sentarme un momento.", "Ya me siento mejor."] }
+        ]},
+        { nombre: "Necesidades personales", icono: "drop", color: "#15803d", subtemas: [
+          { nombre: "Pedir ayuda", frases: ["¿Me puede ayudar, por favor?", "Necesito ayuda con esto.", "¿Puede repetirlo por escrito?", "No entiendo, ¿me lo explica?", "Espere un momento, por favor.", "Gracias por su paciencia."] },
+          { nombre: "Baño y descanso", frases: ["¿Dónde está el baño?", "Necesito ir al baño.", "Necesito descansar un rato.", "Tengo sueño.", "¿Puedo sentarme aquí?", "Necesito un vaso de agua."] },
+          { nombre: "Hambre y sed", frases: ["Tengo hambre.", "Tengo sed.", "¿Dónde puedo comer algo?", "Quiero algo ligero.", "Ya comí, gracias.", "¿Hay agua potable aquí?"] },
+          { nombre: "Mis cosas", frases: ["Se me olvidó en casa.", "Perdí mis llaves.", "¿Ha visto mi celular?", "Necesito cargar mi teléfono.", "¿Hay un enchufe cerca?", "Esto es mío, gracias."] }
+        ]},
+        { nombre: "Trabajo y educación", icono: "briefcase", color: "#334155", subtemas: [
+          { nombre: "En el trabajo", frases: ["Buenos días, ya llegué.", "¿En qué puedo ayudar hoy?", "Ya terminé mi trabajo.", "Necesito más tiempo para terminar.", "¿A qué hora es la reunión?", "Por favor, envíeme la información por escrito."] },
+          { nombre: "En clase", frases: ["No entendí, ¿puede repetirlo?", "¿Puede escribirlo en el pizarrón?", "Tengo una pregunta.", "¿Cuál es la tarea para mañana?", "Necesito los apuntes de la clase.", "Gracias por su explicación."] },
+          { nombre: "Reuniones", frases: ["¿Podemos empezar?", "Estoy de acuerdo.", "No estoy de acuerdo.", "¿Cuál es el siguiente paso?", "Lo reviso y le aviso.", "¿Me puede mandar el resumen por correo?"] },
+          { nombre: "Pedir apoyo accesible", frases: ["Necesito un intérprete de lengua de señas.", "¿Hay subtítulos para el video?", "Por favor, hablen uno por uno.", "¿Puede compartir su pantalla?", "Prefiero comunicarme por escrito.", "Gracias por hacer esto accesible."] }
+        ]},
+        { nombre: "Sentimientos y emociones", icono: "heart", color: "#be185d", subtemas: [
+          { nombre: "Alegría", frases: ["Estoy muy feliz.", "Me siento muy bien hoy.", "¡Qué buena noticia!", "Me encanta esto.", "Siento mucho orgullo.", "Gracias, me hiciste el día."] },
+          { nombre: "Tristeza y preocupación", frases: ["Estoy triste.", "Tengo una preocupación.", "Necesito un abrazo.", "Hoy no me siento bien.", "Extraño a mi familia.", "Necesito hablar con alguien."] },
+          { nombre: "Calma y límites", frases: ["Esto me molesta.", "Necesito calmarme un momento.", "Por favor, no me grites.", "Hablemos con calma.", "No me gusta cómo me tratas.", "Necesito un poco de espacio."] },
+          { nombre: "Cariño y gratitud", frases: ["Te quiero mucho.", "Gracias por todo.", "Eres muy importante para mí.", "Te extraño.", "Me alegra verte.", "Cuenta conmigo siempre."] }
+        ]},
+        { nombre: "Preguntas frecuentes", icono: "help", color: "#a16207", subtemas: [
+          { nombre: "Preguntas básicas", frases: ["¿Qué es esto?", "¿Dónde está?", "¿Cuándo es?", "¿A qué hora empieza?", "¿Cuánto cuesta?", "¿Por qué?"] },
+          { nombre: "Pedir información", frases: ["¿Me puede dar más información?", "¿Dónde puedo preguntar?", "¿Cuál es su nombre?", "¿Cuál es el horario?", "¿Está abierto hoy?", "¿Hay algún costo?"] },
+          { nombre: "Respuestas cortas", frases: ["Sí.", "No.", "Tal vez.", "No sé.", "Creo que sí.", "Ahora no, gracias."] },
+          { nombre: "Confirmar", frases: ["¿Entendí bien?", "¿Es correcto?", "¿Puede confirmarlo por escrito?", "Perfecto, entendido.", "De acuerdo.", "Lo pienso y le aviso."] }
+        ]},
+        { nombre: "Conversaciones cotidianas", icono: "sun", color: "#0e7490", subtemas: [
+          { nombre: "El clima y el día", frases: ["Hoy hace mucho calor.", "Hoy hace frío.", "Parece que va a llover.", "Qué bonito día.", "¿Cómo amaneciste?", "Espero que tengas un buen día."] },
+          { nombre: "Platicar", frases: ["¿Qué hiciste hoy?", "Cuéntame más.", "Eso suena interesante.", "A mí también me gusta.", "No lo sabía.", "¡Qué divertido!"] },
+          { nombre: "Opiniones", frases: ["Me gusta mucho.", "No me gusta.", "Prefiero la otra opción.", "Es una buena idea.", "Todavía no lo sé.", "¿Tú qué piensas?"] },
+          { nombre: "Cortesía", frases: ["Por favor.", "Muchas gracias.", "De nada.", "Perdón, con permiso.", "Disculpe la molestia.", "Con gusto."] }
+        ]}
+      ];
+
+      /* ================= Estado ================= */
+      var rate = 1;
+      var lastSpoken = "";
+      var speakingBtn = null;
+      var historyCount = 0;
+      var currentView = "frases";
+
+      function $(id) { return document.getElementById(id); }
+      function vibrate(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+
+      /* ================= Voz (texto a voz) ================= */
+      var spanishVoice = null;
+      function pickVoice() {
+        if (!("speechSynthesis" in window)) return;
+        var voices = window.speechSynthesis.getVoices() || [];
+        var i, v;
+        for (i = 0; i < voices.length; i++) { v = voices[i]; if (/^es[-_]MX/i.test(v.lang)) { spanishVoice = v; return; } }
+        for (i = 0; i < voices.length; i++) { v = voices[i]; if (/^es/i.test(v.lang)) { spanishVoice = v; return; } }
+        spanishVoice = null;
+      }
+      if ("speechSynthesis" in window) {
+        pickVoice();
+        window.speechSynthesis.onvoiceschanged = pickVoice;
+      }
+
+      function clearSpeaking() {
+        if (speakingBtn) { speakingBtn.classList.remove("speaking"); speakingBtn = null; }
+      }
+
+      function speak(text, opts) {
+        opts = opts || {};
+        text = (text || "").trim();
+        if (!text) return;
+        lastSpoken = text;
+        if (opts.banner !== false) showBanner(text);
+        if (opts.record) addHistory("me", text);
+        clearSpeaking();
+        if (opts.btn) { speakingBtn = opts.btn; opts.btn.classList.add("speaking"); }
+        vibrate(30);
+        if (!("speechSynthesis" in window)) {
+          /* Sin voz en este navegador: la frase queda en grande en la barra. */
+          setTimeout(clearSpeaking, 1200);
+          return;
+        }
+        try {
+          window.speechSynthesis.cancel();
+          var u = new SpeechSynthesisUtterance(text);
+          u.lang = "es-MX";
+          if (spanishVoice) u.voice = spanishVoice;
+          u.rate = rate;
+          u.pitch = 1;
+          u.onend = clearSpeaking;
+          u.onerror = clearSpeaking;
+          window.speechSynthesis.speak(u);
+          /* Respaldo por si el navegador no avisa que terminó. */
+          setTimeout(clearSpeaking, Math.max(2500, text.length * 140 / rate));
+        } catch (e) {
+          setTimeout(clearSpeaking, 1200);
+        }
+      }
+
+      /* ================= Barra de frase dicha ================= */
+      function showBanner(text) {
+        $("bannerText").textContent = text;
+        $("banner").hidden = false;
+        document.body.classList.add("banner-visible");
+      }
+      function hideBanner() {
+        $("banner").hidden = true;
+        document.body.classList.remove("banner-visible");
+      }
+      $("bannerMain").addEventListener("click", function () {
+        if (lastSpoken) speak(lastSpoken, { record: false });
+      });
+      $("bannerClose").addEventListener("click", hideBanner);
+      $("bannerListen").addEventListener("click", function () {
+        hideBanner();
+        showView("escuchar");
+        startListening();
+      });
+
+      /* ================= Conversación ================= */
+      function addHistory(who, text) {
+        text = (text || "").trim();
+        if (!text) return;
+        var empty = $("historyEmpty");
+        if (empty) empty.remove();
+        var bubble = document.createElement("div");
+        bubble.className = "bubble " + who;
+        var label = document.createElement("p");
+        label.className = "who";
+        var now = new Date();
+        var hh = now.getHours(), mm = now.getMinutes();
+        var time = (hh < 10 ? "0" : "") + hh + ":" + (mm < 10 ? "0" : "") + mm;
+        label.textContent = (who === "me" ? "Tú dijiste" : "Te dijeron") + " · " + time;
+        var what = document.createElement("p");
+        what.className = "what";
+        what.textContent = text;
+        bubble.appendChild(label);
+        bubble.appendChild(what);
+        $("history").appendChild(bubble);
+        historyCount++;
+        var badge = $("charlaBadge");
+        badge.textContent = String(historyCount);
+        badge.hidden = currentView === "charla";
+      }
+      $("clearHistory").addEventListener("click", function () {
+        $("history").innerHTML = '<div class="empty-note" id="historyEmpty">Todavía no hay conversación. Toca una frase en «Frases» o escucha a la otra persona en «Escuchar».</div>';
+        historyCount = 0;
+        $("charlaBadge").hidden = true;
+      });
+
+      /* ================= Vistas / pestañas ================= */
+      function showView(name) {
+        if (currentView === "escuchar" && name !== "escuchar" && listening) stopListening(true);
+        currentView = name;
+        var tabs = document.querySelectorAll(".tab");
+        for (var i = 0; i < tabs.length; i++) {
+          tabs[i].setAttribute("aria-selected", tabs[i].getAttribute("data-view") === name ? "true" : "false");
+        }
+        ["frases", "escribir", "escuchar", "charla"].forEach(function (v) {
+          $("view-" + v).hidden = v !== name;
+        });
+        if (name === "charla") $("charlaBadge").hidden = true;
+        window.scrollTo(0, 0);
+      }
+      document.querySelectorAll(".tab").forEach(function (tab) {
+        tab.addEventListener("click", function () { showView(tab.getAttribute("data-view")); });
+      });
+
+      /* ================= Frases rápidas ================= */
+      FRASES_RAPIDAS.forEach(function (frase) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.textContent = frase;
+        if (frase.indexOf("Ayuda") === 0) b.className = "urgent";
+        b.addEventListener("click", function () { speak(frase, { record: true, btn: b }); });
+        $("quick").appendChild(b);
+      });
+
+      /* ================= Temas desplegables ================= */
+      function phraseButton(frase, contexto) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "phrase";
+        var span = document.createElement("span");
+        span.textContent = frase;
+        if (contexto) {
+          var ctx = document.createElement("span");
+          ctx.className = "ctx";
+          ctx.textContent = contexto;
+          span.appendChild(ctx);
+        }
+        b.innerHTML = svgIcon("speaker");
+        b.appendChild(span);
+        b.setAttribute("aria-label", "Decir: " + frase);
+        b.addEventListener("click", function () { speak(frase, { record: true, btn: b }); });
+        return b;
+      }
+
+      function countFrases(tema) {
+        var n = 0;
+        tema.subtemas.forEach(function (s) { n += s.frases.length; });
+        return n;
+      }
+
+      TEMAS.forEach(function (tema) {
+        var card = document.createElement("div");
+        card.className = "topic" + (tema.emergencia ? " emergency" : "");
+
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "topic-btn";
+        btn.setAttribute("aria-expanded", "false");
+        btn.innerHTML =
+          '<span class="chip" style="background:' + tema.color + '">' + svgIcon(tema.icono) + "</span>" +
+          '<span class="topic-text"><span class="topic-name"></span>' +
+          '<span class="topic-meta">' + tema.subtemas.length + " subtemas · " + countFrases(tema) + " frases</span></span>" +
+          svgIcon("chevron", "chevron");
+        btn.querySelector(".topic-name").textContent = tema.nombre;
+
+        var panel = document.createElement("div");
+        panel.className = "topic-panel";
+        panel.hidden = true;
+
+        tema.subtemas.forEach(function (sub) {
+          var subCard = document.createElement("div");
+          subCard.className = "sub";
+          var subBtn = document.createElement("button");
+          subBtn.type = "button";
+          subBtn.className = "sub-btn";
+          subBtn.setAttribute("aria-expanded", "false");
+          subBtn.innerHTML = '<span class="topic-text"></span>' + svgIcon("chevron", "chevron");
+          subBtn.querySelector(".topic-text").textContent = sub.nombre;
+
+          var subPanel = document.createElement("div");
+          subPanel.className = "sub-panel";
+          subPanel.hidden = true;
+          sub.frases.forEach(function (frase) { subPanel.appendChild(phraseButton(frase)); });
+
+          var backSub = document.createElement("button");
+          backSub.type = "button";
+          backSub.className = "back-btn";
+          backSub.textContent = "← Volver a los subtemas de " + tema.nombre;
+          backSub.addEventListener("click", function () {
+            subPanel.hidden = true;
+            subCard.classList.remove("open");
+            subBtn.setAttribute("aria-expanded", "false");
+            btn.scrollIntoView({ behavior: "smooth", block: "start" });
+          });
+          subPanel.appendChild(backSub);
+
+          subBtn.addEventListener("click", function () {
+            var willOpen = subPanel.hidden;
+            /* Cierra los demás subtemas de este tema. */
+            panel.querySelectorAll(".sub").forEach(function (other) {
+              other.classList.remove("open");
+              other.querySelector(".sub-panel").hidden = true;
+              other.querySelector(".sub-btn").setAttribute("aria-expanded", "false");
+            });
+            if (willOpen) {
+              subPanel.hidden = false;
+              subCard.classList.add("open");
+              subBtn.setAttribute("aria-expanded", "true");
+              setTimeout(function () { subBtn.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60);
+            }
+          });
+
+          subCard.appendChild(subBtn);
+          subCard.appendChild(subPanel);
+          panel.appendChild(subCard);
+        });
+
+        var backTopic = document.createElement("button");
+        backTopic.type = "button";
+        backTopic.className = "back-btn";
+        backTopic.textContent = "← Volver a todos los temas";
+        backTopic.addEventListener("click", function () {
+          panel.hidden = true;
+          card.classList.remove("open");
+          btn.setAttribute("aria-expanded", "false");
+          $("topicsWrap").scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+        panel.appendChild(backTopic);
+
+        btn.addEventListener("click", function () {
+          var willOpen = panel.hidden;
+          /* Un solo tema abierto a la vez: más fácil de seguir. */
+          document.querySelectorAll(".topic").forEach(function (other) {
+            other.classList.remove("open");
+            other.querySelector(".topic-panel").hidden = true;
+            other.querySelector(".topic-btn").setAttribute("aria-expanded", "false");
+          });
+          if (willOpen) {
+            panel.hidden = false;
+            card.classList.add("open");
+            btn.setAttribute("aria-expanded", "true");
+            setTimeout(function () { btn.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60);
+          }
+        });
+
+        card.appendChild(btn);
+        card.appendChild(panel);
+        $("topics").appendChild(card);
+      });
+
+      /* ================= Buscador de frases ================= */
+      function normalize(s) {
+        return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      }
+      $("search").addEventListener("input", function () {
+        var q = normalize($("search").value.trim());
+        var results = $("searchResults");
+        var list = $("searchList");
+        list.innerHTML = "";
+        if (q.length < 2) {
+          results.hidden = true;
+          $("topicsWrap").hidden = false;
+          return;
+        }
+        var found = 0;
+        TEMAS.forEach(function (tema) {
+          tema.subtemas.forEach(function (sub) {
+            sub.frases.forEach(function (frase) {
+              if (found >= 40) return;
+              if (normalize(frase).indexOf(q) !== -1 || normalize(sub.nombre).indexOf(q) !== -1) {
+                list.appendChild(phraseButton(frase, tema.nombre + " · " + sub.nombre));
+                found++;
+              }
+            });
+          });
+        });
+        $("searchTitle").textContent = found
+          ? "Frases con «" + $("search").value.trim() + "» (" + found + ")"
+          : "No encontré frases con «" + $("search").value.trim() + "»";
+        if (!found) {
+          var note = document.createElement("p");
+          note.className = "hint";
+          note.textContent = "Prueba con otra palabra, o escribe tu oración en «Escribir».";
+          list.appendChild(note);
+        }
+        results.hidden = false;
+        $("topicsWrap").hidden = true;
+      });
+      $("clearSearch").addEventListener("click", function () {
+        $("search").value = "";
+        $("searchResults").hidden = true;
+        $("topicsWrap").hidden = false;
+      });
+
+      /* ================= Escritura libre ================= */
+      $("sayWritten").addEventListener("click", function () {
+        var text = $("writeText").value.trim();
+        if (!text) { $("writeText").focus(); return; }
+        showBigText(text);
+        speak(text, { record: true });
+      });
+      function showBigText(text) {
+        var big = $("bigText");
+        big.textContent = text;
+        big.hidden = false;
+      }
+      $("showBig").addEventListener("click", function () {
+        var text = $("writeText").value.trim();
+        if (!text) { $("writeText").focus(); return; }
+        showBigText(text);
+        $("bigText").scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+      $("clearWritten").addEventListener("click", function () {
+        $("writeText").value = "";
+        $("bigText").hidden = true;
+        $("writeText").focus();
+      });
+
+      /* ================= Escuchar (voz a texto) ================= */
+      var Recognition = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+      var recognition = null;
+      var listening = false;       /* el usuario quiere seguir escuchando */
+      var sessionText = "";        /* texto confirmado de esta escucha */
+      var restartTimer = null;
+
+      function setMicUI() {
+        var btn = $("micBtn");
+        btn.classList.toggle("listening", listening);
+        btn.setAttribute("aria-pressed", listening ? "true" : "false");
+        $("micLabel").textContent = listening ? "Detener" : "Escuchar";
+      }
+      function setStatus(msg, on) {
+        var s = $("micStatus");
+        s.textContent = msg;
+        s.classList.toggle("on", !!on);
+      }
+      function renderTranscript() {
+        var t = $("transcript");
+        if (sessionText.trim()) {
+          t.textContent = sessionText.trim();
+          t.classList.remove("empty");
+        } else {
+          t.textContent = "Aquí aparecerá lo que diga la otra persona.";
+          t.classList.add("empty");
+        }
+      }
+      function commitSession() {
+        if (sessionText.trim()) addHistory("them", sessionText.trim());
+        sessionText = "";
+        $("interim").textContent = "";
+        renderTranscript();
+      }
+
+      function startListening() {
+        if (listening) return;
+        if (!Recognition) {
+          setStatus("Este navegador no puede escuchar. Prueba abriendo HABLEMOS en Chrome en Android.", false);
+          return;
+        }
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+        clearSpeaking();
+        listening = true;
+        setMicUI();
+        setStatus("Escuchando… acerca el teléfono a la persona que habla.", true);
+        vibrate(60);
+        runRecognition();
+      }
+
+      function runRecognition() {
+        if (!listening) return;
+        recognition = new Recognition();
+        recognition.lang = "es-MX";
+        recognition.interimResults = true;
+        recognition.continuous = true;
+        recognition.maxAlternatives = 1;
+
+        recognition.onresult = function (event) {
+          var interim = "";
+          for (var i = event.resultIndex; i < event.results.length; i++) {
+            var res = event.results[i];
+            if (res.isFinal) {
+              var piece = res[0].transcript.trim();
+              if (piece) sessionText += (sessionText && !/\s$/.test(sessionText) ? " " : "") + piece;
+            } else {
+              interim += res[0].transcript;
+            }
+          }
+          renderTranscript();
+          $("interim").textContent = interim.trim();
+        };
+
+        recognition.onerror = function (event) {
+          var err = event.error || "";
+          if (err === "not-allowed" || err === "service-not-allowed") {
+            listening = false;
+            setMicUI();
+            setStatus("El micrófono está bloqueado. Toca el candado o los ajustes del navegador y permite el micrófono para esta página.", false);
+          } else if (err === "network") {
+            listening = false;
+            setMicUI();
+            setStatus("Escuchar necesita internet y ahorita no hay conexión. Revisa tu conexión e inténtalo otra vez.", false);
+          } else if (err === "audio-capture") {
+            listening = false;
+            setMicUI();
+            setStatus("No se encontró micrófono en este teléfono.", false);
+          }
+          /* "no-speech" y "aborted": se reintenta solo en onend. */
+        };
+
+        recognition.onend = function () {
+          $("interim").textContent = "";
+          if (listening) {
+            /* Chrome corta la escucha cada cierto tiempo: se reanuda sola. */
+            restartTimer = setTimeout(runRecognition, 350);
+          }
+        };
+
+        try {
+          recognition.start();
+        } catch (e) {
+          if (listening) restartTimer = setTimeout(runRecognition, 600);
+        }
+      }
+
+      function stopListening(commit) {
+        listening = false;
+        if (restartTimer) { clearTimeout(restartTimer); restartTimer = null; }
+        if (recognition) {
+          try { recognition.stop(); } catch (e) {}
+          recognition = null;
+        }
+        setMicUI();
+        setStatus("El micrófono está apagado.", false);
+        if (commit) commitSession();
+      }
+
+      $("micBtn").addEventListener("click", function () {
+        if (listening) stopListening(true);
+        else startListening();
+      });
+      $("clearTranscript").addEventListener("click", function () {
+        sessionText = "";
+        $("interim").textContent = "";
+        renderTranscript();
+      });
+      $("replyPhrases").addEventListener("click", function () { showView("frases"); });
+      $("replyWrite").addEventListener("click", function () {
+        showView("escribir");
+        setTimeout(function () { $("writeText").focus(); }, 350);
+      });
+
+      /* ================= Velocidad y prueba de voz ================= */
+      document.querySelectorAll(".seg button").forEach(function (b) {
+        b.addEventListener("click", function () {
+          rate = parseFloat(b.getAttribute("data-rate")) || 1;
+          document.querySelectorAll(".seg button").forEach(function (other) {
+            other.setAttribute("aria-pressed", other === b ? "true" : "false");
+          });
+        });
+      });
+      $("testVoice").addEventListener("click", function () {
+        speak("Hola, soy HABLEMOS. Así se escucha mi voz.", { record: false, banner: false });
+      });
+
+      /* ================= Descargar el archivo HTML ================= */
+      $("downloadHtml").addEventListener("click", function () {
+        var clone = document.documentElement.cloneNode(true);
+        /* Limpia el estado de esta sesión para entregar la app en blanco.
+           Los temas y frases rápidas los construye el script al abrir,
+           así que se vacían aquí para que no se dupliquen. */
+        ["#topics", "#quick", "#searchList"].forEach(function (sel) {
+          var el = clone.querySelector(sel);
+          if (el) el.innerHTML = "";
+        });
+        var banner = clone.querySelector("#banner");
+        if (banner) banner.setAttribute("hidden", "");
+        var bannerText = clone.querySelector("#bannerText");
+        if (bannerText) bannerText.textContent = "";
+        var writeText = clone.querySelector("#writeText");
+        if (writeText) writeText.textContent = "";
+        var body = clone.querySelector("body");
+        if (body) body.classList.remove("banner-visible");
+        var hist = clone.querySelector("#history");
+        if (hist) hist.innerHTML = '<div class="empty-note" id="historyEmpty">Todavía no hay conversación. Toca una frase en «Frases» o escucha a la otra persona en «Escuchar».</div>';
+        var badge = clone.querySelector("#charlaBadge");
+        if (badge) { badge.setAttribute("hidden", ""); badge.textContent = "0"; }
+        var transcript = clone.querySelector("#transcript");
+        if (transcript) { transcript.textContent = "Aquí aparecerá lo que diga la otra persona."; transcript.className = "empty"; }
+        var interim = clone.querySelector("#interim");
+        if (interim) interim.textContent = "";
+        var big = clone.querySelector("#bigText");
+        if (big) { big.textContent = ""; big.setAttribute("hidden", ""); }
+        var search = clone.querySelector("#search");
+        if (search) search.removeAttribute("value");
+        var results = clone.querySelector("#searchResults");
+        if (results) results.setAttribute("hidden", "");
+        var topicsWrap = clone.querySelector("#topicsWrap");
+        if (topicsWrap) topicsWrap.removeAttribute("hidden");
+        clone.querySelectorAll(".topic, .sub").forEach(function (el) { el.classList.remove("open"); });
+        clone.querySelectorAll(".topic-panel, .sub-panel").forEach(function (el) {
+          if (el.id !== "searchList") el.setAttribute("hidden", "");
+        });
+        clone.querySelectorAll("[aria-expanded]").forEach(function (el) { el.setAttribute("aria-expanded", "false"); });
+        clone.querySelectorAll(".speaking").forEach(function (el) { el.classList.remove("speaking"); });
+        clone.querySelectorAll(".tab").forEach(function (el) {
+          el.setAttribute("aria-selected", el.getAttribute("data-view") === "frases" ? "true" : "false");
+        });
+        ["frases", "escribir", "escuchar", "charla"].forEach(function (v) {
+          var view = clone.querySelector("#view-" + v);
+          if (!view) return;
+          if (v === "frases") view.removeAttribute("hidden");
+          else view.setAttribute("hidden", "");
+        });
+        var micBtn = clone.querySelector("#micBtn");
+        if (micBtn) { micBtn.classList.remove("listening"); micBtn.setAttribute("aria-pressed", "false"); }
+        var micLabel = clone.querySelector("#micLabel");
+        if (micLabel) micLabel.textContent = "Escuchar";
+        var micStatus = clone.querySelector("#micStatus");
+        if (micStatus) { micStatus.textContent = "El micrófono está apagado."; micStatus.classList.remove("on"); }
+
+        var html = "<!doctype html>\n" + clone.outerHTML;
+        var blob = new Blob([html], { type: "text/html;charset=utf-8" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = "hablemos.html";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      });
+    </script>
+  
+
+</body></html>
